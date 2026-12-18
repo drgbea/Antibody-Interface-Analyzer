@@ -1,0 +1,58 @@
+# Antibody Interface Analyzer
+
+A Python-based tool for structural characterization of antibody–antigen interfaces. The initial version focuses on residue–residue contacts from PDB structures.
+
+## Scope
+
+This project is a descriptive structural analysis tool. It does not predict binding affinity, developability, or therapeutic performance.
+
+## Current functionality
+
+- Load a PDB structure from a local file or retrieve one from the RCSB PDB.
+- Select antibody and antigen chains.
+- Identify residue pairs with at least one heavy-atom distance below a user-defined cutoff.
+- Export residue-pair contact data as CSV.
+
+## Planned extensions
+
+- Buried surface area (BSA) / solvent-accessible surface area (SASA).
+- Contact contributions from CDR-H1, CDR-H2, CDR-H3, CDR-L1, CDR-L2, CDR-L3, and framework regions.
+
+These extensions are planned and should not be considered implemented until validated and included in a release.
+
+## Installation
+
+```bash
+git clone https://github.com/drgbea/Antibody-Interface-Analyzer.git
+cd Antibody-Interface-Analyzer
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
+pip install -r requirements.txt
+```
+
+## Run the application
+
+```bash
+streamlit run app.py
+```
+
+## Run tests
+
+```bash
+pytest -q
+```
+
+## Scientific notes and limitations
+
+- Contact counts depend on the selected distance cutoff and atom selection.
+- Contacts describe geometric proximity; they do not establish favorable interactions or high binding affinity.
+- The initial implementation considers protein residues and heavy atoms. Non-protein entities such as glycans and ligands are outside the current analysis scope.
+- PDB author residue numbering is not automatically equivalent to IMGT numbering.
+
+## Case study
+
+The intended initial case study is PDB **1N8Z**, the trastuzumab Fab–HER2 complex. Chain assignments and structure completeness must be checked against the selected PDB entry before interpreting results.
+
+## License
+
+MIT

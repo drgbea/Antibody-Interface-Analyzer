@@ -1,0 +1,4 @@
+biopython>=1.83,<2
+numpy>=1.26,<3
+pandas>=2.0,<4
+streamlit>=1.36,<2

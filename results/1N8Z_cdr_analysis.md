@@ -45,3 +45,11 @@ These are counts of distinct antibody residues that have at least one heavy-atom
 
 ## Next validation
 Run ANARCI/AbNumber with `scheme='imgt'` on the extracted variable-domain sequences, retain the residue-to-PDB index mapping, and compare the resulting CDR assignments with this sequence-reference mapping. Only after that comparison should the mapping be generalized in the application.
+
+
+## References
+- IMGT Scientific Chart, IMGT unique numbering and CDR/FR definitions: https://www.imgt.org/IMGTScientificChart/Numbering/IMGTnumbering.html
+- IMGT/2Dstructure-DB trastuzumab (4D5V8) chain details and variable-region annotation: https://www.imgt.org/IMGTposters/Lefranc_Berlin_IMGT_090610.pdf
+- Published trastuzumab IMGT CDR sequence annotations: https://patents.justia.com/patent/20260265378
+
+These references support the sequence definitions used for this specific case study; they do not replace running ANARCI/AbNumber on the exact PDB chain sequences.

@@ -3,10 +3,12 @@ from pathlib import Path
 import tempfile
 import urllib.request
 
+import pandas as pd
 import streamlit as st
 from Bio.PDB import PDBParser
 
 from src.contacts import analyze_interface, summarize_interface
+from src.numbering import annotate_contacts_with_cdr, number_antibody_chain, summarize_cdr_contribution
 from src.structure import chain_ids
 
 st.set_page_config(page_title="Antibody Interface Analyzer", layout="wide")
@@ -23,7 +25,7 @@ elif pdb_id:
     try:
         with st.spinner(f"Downloading {pdb_id} from RCSB..."):
             url = f"https://files.rcsb.org/download/{pdb_id}.pdb"
-            request = urllib.request.Request(url, headers={"User-Agent": "AntibodyInterfaceAnalyzer/0.1"})
+            request = urllib.request.Request(url, headers={"User-Agent": "AntibodyInterfaceAnalyzer/0.2"})
             with urllib.request.urlopen(request, timeout=20) as response:
                 pdb_bytes = response.read()
         source_name = f"{pdb_id}.pdb"
@@ -52,7 +54,7 @@ finally:
     if temp_path is not None:
         temp_path.unlink(missing_ok=True)
 
-st.write(f"**Structure:** `{source_name}`")
+st.write(f"**Structure:** {source_name}")
 st.write(f"**Available chains:** {', '.join(ids)}")
 light_default = ids.index("A") if "A" in ids else 0
 heavy_default = ids.index("B") if "B" in ids else min(1, len(ids)-1)
@@ -67,6 +69,7 @@ with c3:
     antigen = st.selectbox("Antigen chain", ids, index=antigen_default)
 
 cutoff = st.slider("Heavy-atom contact cutoff (Å)", 2.0, 8.0, 5.0, 0.5)
+annotate_cdrs = st.checkbox("Annotate antibody contacts with IMGT numbering and CDR regions", value=True)
 if len({light, heavy, antigen}) != 3:
     st.warning("Select three different chains.")
     st.stop()
@@ -75,19 +78,44 @@ if st.button("Analyze interface", type="primary"):
     try:
         contacts = analyze_interface(model, [light, heavy], antigen, cutoff)
         summary = summarize_interface(contacts)
-        st.subheader("Summary")
+        st.subheader("Geometric contact summary")
         m1, m2, m3 = st.columns(3)
         m1.metric("Residue-pair contacts", summary["residue_pair_count"])
         m2.metric("Antibody residues involved", summary["antibody_residue_count"])
         m3.metric("Antigen residues involved", summary["antigen_residue_count"])
         st.caption("A contact is a geometric observation, not evidence of favorable binding or high affinity.")
-        st.subheader("Contacts by antibody chain")
-        st.json(summary["contacts_by_antibody_chain"])
+
+        contacts_to_show = contacts
+        if annotate_cdrs and not contacts.empty:
+            try:
+                light_map = number_antibody_chain(model[light], light)
+                heavy_map = number_antibody_chain(model[heavy], heavy)
+                residue_mapping = pd.concat([light_map, heavy_map], ignore_index=True)
+                contacts_to_show = annotate_contacts_with_cdr(contacts, residue_mapping)
+                st.success("IMGT numbering and CDR annotation completed.")
+                st.subheader("CDR / framework contribution")
+                st.dataframe(
+                    summarize_cdr_contribution(contacts_to_show),
+                    use_container_width=True, hide_index=True,
+                )
+                st.download_button(
+                    "Download IMGT residue mapping",
+                    residue_mapping.to_csv(index=False).encode("utf-8"),
+                    file_name=f"{source_name.rsplit('.', 1)[0]}_imgt_mapping.csv",
+                    mime="text/csv",
+                )
+            except (ImportError, ValueError, RuntimeError) as exc:
+                st.warning(f"CDR annotation could not be completed: {exc}")
+                st.info("The geometric contact analysis is still available below.")
+
         st.subheader("Residue-pair table")
-        st.dataframe(contacts, use_container_width=True, hide_index=True)
-        st.download_button("Download CSV", contacts.to_csv(index=False).encode("utf-8"),
-                           file_name=f"{source_name.rsplit('.', 1)[0]}_contacts.csv",
-                           mime="text/csv")
+        st.dataframe(contacts_to_show, use_container_width=True, hide_index=True)
+        st.download_button(
+            "Download contact analysis CSV",
+            contacts_to_show.to_csv(index=False).encode("utf-8"),
+            file_name=f"{source_name.rsplit('.', 1)[0]}_contacts.csv",
+            mime="text/csv",
+        )
     except Exception as exc:
         st.error(f"Analysis failed: {exc}")
 
@@ -95,7 +123,8 @@ with st.expander("Scientific limitations"):
     st.markdown("""
     - Only standard amino-acid residues and non-hydrogen atoms are analyzed.
     - Glycans, waters, ions and other ligands are excluded.
-    - CDR annotation and BSA/SASA are not implemented in this MVP.
+    - IMGT numbering is applied to antibody variable domains; mapping back to PDB residues uses sequence alignment and stops if coverage or identity checks fail.
+    - CDR boundaries depend on the selected definition; this application uses IMGT numbering and IMGT CDR definitions.
     - Contact counts depend on the cutoff and structure preparation.
     - The application does not predict binding affinity, specificity or therapeutic efficacy.
     """)

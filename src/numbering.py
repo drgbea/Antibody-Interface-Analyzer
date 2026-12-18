@@ -9,7 +9,7 @@ from .structure import protein_residues, residue_label
 
 MAPPING_COLUMNS = [
     "antibody_chain", "pdb_residue", "amino_acid", "imgt_position",
-    "region", "sequence_index", "numbering_scheme", "cdr_definition",
+    "region", "sequence_index", "chain_type", "numbering_scheme", "cdr_definition",
 ]
 
 
@@ -105,6 +105,7 @@ def number_antibody_chain(chain, chain_id: str, scheme: str = "imgt",
             "imgt_position": str(position),
             "region": region,
             "sequence_index": index_map[index] + 1,
+            "chain_type": numbered.chain_type,
             "numbering_scheme": scheme.upper(),
             "cdr_definition": cdr_definition.upper(),
         })

@@ -47,8 +47,8 @@ def main():
         "cdr_definition": "IMGT",
         "numbering_scheme": "IMGT",
         "cdr_summary": cdr_summary.to_dict(orient="records"),
-        "numbered_light_chain_type": "K" if light_map["antibody_chain"].iloc[0] == "A" else "unknown",
-        "numbered_heavy_chain_type": "H",
+        "numbered_light_chain_type": str(light_map["chain_type"].iloc[0]),
+        "numbered_heavy_chain_type": str(heavy_map["chain_type"].iloc[0]),
     }
     (out / "1N8Z_summary.json").write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary, indent=2))

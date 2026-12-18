@@ -13,6 +13,12 @@ This project is a descriptive structural analysis tool. It does not predict bind
 - Identify residue pairs with at least one heavy-atom distance below a user-defined cutoff.
 - Export residue-pair contact data as CSV.
 
+## Antibody numbering and CDR annotation
+
+The application includes an optional AbNumber/ANARCII workflow using IMGT numbering and IMGT CDR definitions. It maps numbered variable-domain positions back to observed PDB residues by sequence alignment, with coverage and identity checks. This annotation must be checked on each structure; unresolved residues can reduce mapping coverage. The numbering backend is ANARCII through AbNumber (`use_anarcii=True`).
+
+Install the dependencies with `pip install -r requirements.txt`. ANARCII may require additional compute resources on first use.
+
 ## Planned extensions
 
 - Buried surface area (BSA) / solvent-accessible surface area (SASA).

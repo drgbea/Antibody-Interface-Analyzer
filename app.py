@@ -104,7 +104,7 @@ if st.button("Analyze interface", type="primary"):
                     file_name=f"{source_name.rsplit('.', 1)[0]}_imgt_mapping.csv",
                     mime="text/csv",
                 )
-            except (ImportError, ValueError, RuntimeError) as exc:
+            except Exception as exc:
                 st.warning(f"CDR annotation could not be completed: {exc}")
                 st.info("The geometric contact analysis is still available below.")
 

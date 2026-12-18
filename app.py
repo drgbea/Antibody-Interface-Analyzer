@@ -1,0 +1,101 @@
+"""Streamlit interface for Antibody Interface Analyzer."""
+from pathlib import Path
+import tempfile
+import urllib.request
+
+import streamlit as st
+from Bio.PDB import PDBParser
+
+from src.contacts import analyze_interface, summarize_interface
+from src.structure import chain_ids
+
+st.set_page_config(page_title="Antibody Interface Analyzer", layout="wide")
+st.title("Antibody Interface Analyzer")
+st.caption("Descriptive geometric analysis of antibody–antigen interfaces; not an affinity predictor.")
+
+st.sidebar.header("Structure")
+pdb_id = st.sidebar.text_input("RCSB PDB ID", value="1N8Z", max_chars=4).strip().upper()
+uploaded = st.sidebar.file_uploader("Or upload a PDB file", type=["pdb", "ent"])
+
+if uploaded is not None:
+    pdb_bytes, source_name = uploaded.getvalue(), uploaded.name
+elif pdb_id:
+    try:
+        with st.spinner(f"Downloading {pdb_id} from RCSB..."):
+            url = f"https://files.rcsb.org/download/{pdb_id}.pdb"
+            request = urllib.request.Request(url, headers={"User-Agent": "AntibodyInterfaceAnalyzer/0.1"})
+            with urllib.request.urlopen(request, timeout=20) as response:
+                pdb_bytes = response.read()
+        source_name = f"{pdb_id}.pdb"
+    except Exception as exc:
+        st.error(f"Could not download {pdb_id} from RCSB: {exc}")
+        st.stop()
+else:
+    st.info("Enter a PDB ID or upload a PDB file.")
+    st.stop()
+
+temp_path = None
+try:
+    with tempfile.NamedTemporaryFile(suffix=".pdb", delete=False) as handle:
+        handle.write(pdb_bytes)
+        temp_path = Path(handle.name)
+    structure = PDBParser(QUIET=True).get_structure("complex", str(temp_path))
+    model = next(structure.get_models())
+    ids = chain_ids(structure)
+    if not ids:
+        st.error("No coordinate chains were found in this structure.")
+        st.stop()
+except Exception as exc:
+    st.error(f"Could not parse the PDB structure: {exc}")
+    st.stop()
+finally:
+    if temp_path is not None:
+        temp_path.unlink(missing_ok=True)
+
+st.write(f"**Structure:** `{source_name}`")
+st.write(f"**Available chains:** {', '.join(ids)}")
+light_default = ids.index("A") if "A" in ids else 0
+heavy_default = ids.index("B") if "B" in ids else min(1, len(ids)-1)
+antigen_default = ids.index("C") if "C" in ids else min(2, len(ids)-1)
+
+c1, c2, c3 = st.columns(3)
+with c1:
+    light = st.selectbox("Antibody light chain", ids, index=light_default)
+with c2:
+    heavy = st.selectbox("Antibody heavy chain", ids, index=heavy_default)
+with c3:
+    antigen = st.selectbox("Antigen chain", ids, index=antigen_default)
+
+cutoff = st.slider("Heavy-atom contact cutoff (Å)", 2.0, 8.0, 5.0, 0.5)
+if len({light, heavy, antigen}) != 3:
+    st.warning("Select three different chains.")
+    st.stop()
+
+if st.button("Analyze interface", type="primary"):
+    try:
+        contacts = analyze_interface(model, [light, heavy], antigen, cutoff)
+        summary = summarize_interface(contacts)
+        st.subheader("Summary")
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Residue-pair contacts", summary["residue_pair_count"])
+        m2.metric("Antibody residues involved", summary["antibody_residue_count"])
+        m3.metric("Antigen residues involved", summary["antigen_residue_count"])
+        st.caption("A contact is a geometric observation, not evidence of favorable binding or high affinity.")
+        st.subheader("Contacts by antibody chain")
+        st.json(summary["contacts_by_antibody_chain"])
+        st.subheader("Residue-pair table")
+        st.dataframe(contacts, use_container_width=True, hide_index=True)
+        st.download_button("Download CSV", contacts.to_csv(index=False).encode("utf-8"),
+                           file_name=f"{source_name.rsplit('.', 1)[0]}_contacts.csv",
+                           mime="text/csv")
+    except Exception as exc:
+        st.error(f"Analysis failed: {exc}")
+
+with st.expander("Scientific limitations"):
+    st.markdown("""
+    - Only standard amino-acid residues and non-hydrogen atoms are analyzed.
+    - Glycans, waters, ions and other ligands are excluded.
+    - CDR annotation and BSA/SASA are not implemented in this MVP.
+    - Contact counts depend on the cutoff and structure preparation.
+    - The application does not predict binding affinity, specificity or therapeutic efficacy.
+    """)

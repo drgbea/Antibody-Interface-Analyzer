@@ -56,3 +56,13 @@ The intended initial case study is PDB **1N8Z**, the trastuzumab Fab–HER2 comp
 ## License
 
 MIT
+
+
+## 1N8Z case-study results
+
+The initial 5.0 Å contact analysis and sequence-mapped CDR contribution analysis for trastuzumab–HER2 are documented in `results/`:
+- `1N8Z_initial_analysis.md`: contact analysis and cutoff sensitivity.
+- `1N8Z_cdr_analysis.md`: case-study CDR/framework classification and its methodological qualification.
+- `1N8Z_cdr_contribution.csv`: residue-level classification.
+
+The current CDR classification is specific to the trastuzumab sequences in 1N8Z and is based on locating published IMGT CDR sequence segments in the PDB chain sequences. It is not yet a general ANARCI/AbNumber-based implementation.

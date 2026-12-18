@@ -1,5 +1,9 @@
 name: Test and validate 1N8Z
 
+concurrency:
+  group: antibody-interface-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]

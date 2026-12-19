@@ -34,6 +34,19 @@ streamlit run app.py
 pytest -q
 ```
 
+## Generate a PyMOL interface visualization
+
+After running the case-study analysis, generate a PyMOL command script:
+
+```bash
+PYTHONPATH=. python scripts/generate_pymol_script.py \
+  --pdb 1N8Z.pdb \
+  --mapping results/automated/1N8Z_imgt_mapping.csv \
+  --contacts results/automated/1N8Z_contacts_with_cdr.csv
+```
+
+Open `results/automated/1N8Z_interface.pml` in PyMOL (or run `@results/automated/1N8Z_interface.pml` in the PyMOL command line). The script colors the six IMGT CDRs separately, distinguishes the antibody chains and HER2, highlights interface residues, and saves a PNG image and a PyMOL session. PyMOL itself is not a Python dependency of the analysis pipeline; the generated command script is included in the CI artifact.
+
 ## BSA method and convention
 
 The BSA module calculates:

@@ -9,7 +9,10 @@ from Bio.PDB import PDBParser
 
 from src.contacts import analyze_interface, summarize_interface
 from src.bsa import calculate_buried_surface_area
-from src.interactions import analyze_chemical_interactions, summarize_chemical_interactions
+from src.interactions import (
+    analyze_chemical_interactions, summarize_chemical_interactions,
+    annotate_interactions_with_cdr, summarize_chemical_interactions_by_region,
+)
 from src.numbering import annotate_contacts_with_cdr, number_antibody_chain, summarize_cdr_contribution
 from src.structure import chain_ids
 
@@ -142,6 +145,18 @@ if st.button("Analyze interface", type="primary"):
                     summarize_cdr_contribution(contacts_to_show),
                     use_container_width=True, hide_index=True,
                 )
+                if not interactions.empty:
+                    chemical_by_cdr = summarize_chemical_interactions_by_region(
+                        annotate_interactions_with_cdr(interactions, residue_mapping)
+                    )
+                    st.subheader("Chemical interactions by CDR")
+                    st.dataframe(chemical_by_cdr, use_container_width=True, hide_index=True)
+                    st.download_button(
+                        "Download CDR-resolved chemical interactions",
+                        annotate_interactions_with_cdr(interactions, residue_mapping).to_csv(index=False).encode("utf-8"),
+                        file_name=f"{source_name.rsplit('.', 1)[0]}_chemical_interactions_by_cdr.csv",
+                        mime="text/csv",
+                    )
                 st.download_button(
                     "Download IMGT residue mapping",
                     residue_mapping.to_csv(index=False).encode("utf-8"),

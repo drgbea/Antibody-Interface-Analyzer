@@ -44,6 +44,24 @@ class BSATests(unittest.TestCase):
         calculate_buried_surface_area(model, ["A"], "C", n_points=100)
         self.assertFalse(hasattr(model["A"][(" ", 1, " ")], "sasa"))
 
+    def test_non_protein_residue_does_not_occlude_sasa(self):
+        baseline = calculate_buried_surface_area(
+            make_model(4.0), ["A"], "C", n_points=300
+        )
+        model_with_unknown = make_model(4.0)
+        unknown = Residue.Residue((" ", 3, " "), "UNK", " ")
+        unknown.add(Atom.Atom(
+            "CA", np.array([2.0, 0.0, 0.0]), 0.0, 1.0, " ",
+            " CA ", 3, element="C"
+        ))
+        model_with_unknown["A"].add(unknown)
+        observed = calculate_buried_surface_area(
+            model_with_unknown, ["A"], "C", n_points=300
+        )
+        self.assertAlmostEqual(
+            observed["interface_bsa_A2"], baseline["interface_bsa_A2"], places=8
+        )
+
     def test_missing_chain_rejected(self):
         with self.assertRaises(ValueError):
             calculate_buried_surface_area(make_model(), ["B"], "C")

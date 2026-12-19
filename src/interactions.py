@@ -144,7 +144,8 @@ def analyze_chemical_interactions(model, antibody_chains: list[str],
                     hbond = _aggregate_pair(
                         "hydrogen_bond_candidate", chain_id, ab_res,
                         antigen_chain, ag_res, ag_atoms, ab_atoms, 3.5,
-                        _is_hbond_donor, _is_hbond_acceptor,
+                        lambda _res, atom: _is_hbond_donor(ag_res, atom),
+                        lambda _res, atom: _is_hbond_acceptor(ab_res, atom),
                         "donor_acceptor_distance_only; no hydrogen-angle validation",
                     )
                     if hbond:
@@ -162,7 +163,8 @@ def analyze_chemical_interactions(model, antibody_chains: list[str],
                     salt = _aggregate_pair(
                         "salt_bridge_candidate", chain_id, ab_res,
                         antigen_chain, ag_res, ag_atoms, ab_atoms, 4.0,
-                        _is_acidic_acceptor, _is_basic_donor,
+                        lambda _res, atom: _is_acidic_acceptor(ab_res, atom),
+                        lambda _res, atom: _is_basic_donor(ag_res, atom),
                         "acidic_O_to_basic_N_distance; basic group on antigen",
                     )
                 if salt:

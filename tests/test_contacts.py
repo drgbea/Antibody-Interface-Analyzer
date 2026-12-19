@@ -29,6 +29,18 @@ class ContactTests(unittest.TestCase):
         self.assertEqual(df.iloc[0]["atom_pairs_within_cutoff"], 1)
         self.assertAlmostEqual(df.iloc[0]["minimum_distance_A"], 4.0)
 
+    def test_contacts_are_monotonic_with_increasing_cutoff(self):
+        at_4 = analyze_interface(self.model, ["A"], "C", 4.0)
+        at_5 = analyze_interface(self.model, ["A"], "C", 5.0)
+        at_6 = analyze_interface(self.model, ["A"], "C", 6.0)
+        self.assertLessEqual(len(at_4), len(at_5))
+        self.assertLessEqual(len(at_5), len(at_6))
+
+    def test_cutoff_boundary_is_inclusive(self):
+        # The implementation defines a contact as distance <= cutoff.
+        self.assertEqual(len(analyze_interface(self.model, ["A"], "C", 4.0)), 1)
+        self.assertTrue(analyze_interface(self.model, ["A"], "C", 3.999).empty)
+
     def test_no_contact_outside_cutoff(self):
         self.assertTrue(analyze_interface(self.model, ["A"], "C", 3.0).empty)
 

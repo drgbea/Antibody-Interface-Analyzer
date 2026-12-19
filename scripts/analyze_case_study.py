@@ -10,7 +10,10 @@ from Bio.PDB import PDBParser
 
 from src.contacts import analyze_interface, summarize_interface
 from src.bsa import calculate_buried_surface_area
-from src.interactions import analyze_chemical_interactions, summarize_chemical_interactions
+from src.interactions import (
+    analyze_chemical_interactions, summarize_chemical_interactions,
+    annotate_interactions_with_cdr, summarize_chemical_interactions_by_region,
+)
 from src.numbering import (
     number_antibody_chain,
     annotate_contacts_with_cdr,
@@ -74,6 +77,8 @@ def main():
         model, antibody_chains, antigen_chain
     )
     chemical_summary = summarize_chemical_interactions(chemical_interactions)
+    chemical_annotated = annotate_interactions_with_cdr(chemical_interactions, mapping)
+    chemical_cdr_summary = summarize_chemical_interactions_by_region(chemical_annotated)
 
     contacts.to_csv(out / f"{prefix}_contacts_5A.csv", index=False)
     mapping.to_csv(out / f"{prefix}_imgt_mapping.csv", index=False)
@@ -81,6 +86,12 @@ def main():
     cdr_summary.to_csv(out / f"{prefix}_cdr_summary.csv", index=False)
     chemical_interactions.to_csv(
         out / f"{prefix}_chemical_interactions.csv", index=False
+    )
+    chemical_annotated.to_csv(
+        out / f"{prefix}_chemical_interactions_with_cdr.csv", index=False
+    )
+    chemical_cdr_summary.to_csv(
+        out / f"{prefix}_chemical_interactions_by_cdr.csv", index=False
     )
 
     cutoff_rows = []
@@ -123,6 +134,7 @@ def main():
         "bsa_convergence": bsa_by_points,
         "bsa_relative_change_vs_previous_percent": bsa_relative_changes,
         "chemical_interaction_summary": chemical_summary,
+        "chemical_interactions_by_cdr": chemical_cdr_summary.to_dict(orient="records"),
         "chemical_interaction_cutoffs_A": {
             "hydrogen_bond_candidate": 3.5,
             "salt_bridge_candidate": 4.0,

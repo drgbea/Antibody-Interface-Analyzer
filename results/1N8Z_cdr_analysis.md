@@ -59,11 +59,33 @@ The calculation follows:
 
 `interface BSA = total buried area / 2`
 
-The reported interface BSA is therefore the per-interface convention for this two-partner complex. It is not a binding free energy and cannot be used alone to infer affinity. The result depends on the resolved coordinates, atom selection, missing residues, probe radius, and surface sampling resolution. Glycans are excluded, so this is a protein-only interface area.
+The reported interface BSA is therefore the per-interface convention for this two-partner complex. It is not a binding free energy and cannot be used alone to infer affinity. The result depends on the resolved coordinates, atom selection, missing residues, probe radius, and surface sampling resolution. Residues excluded from the protein-only analysis are also excluded before SASA calculation, so they cannot occlude the included protein surface. Glycans are excluded, so this is a protein-only interface area.
+
+## Parameter sensitivity and numerical convergence
+
+The automated workflow repeated the heavy-atom contact analysis at three distance cutoffs:
+
+| Cutoff | Residue-pair contacts | Antibody residues | HER2 residues | Atom pairs |
+|---:|---:|---:|---:|---:|
+| 4.0 Å | 32 | 14 | 17 | 107 |
+| 5.0 Å | 47 | 21 | 19 | 403 |
+| 6.0 Å | 76 | 26 | 22 | 977 |
+
+The number of contacts increases with the cutoff because more spatially distant atom pairs are included. Thus, the 47 residue-pair contacts at 5.0 Å should always be interpreted with the threshold stated; they are not an intrinsic, parameter-independent property of the complex.
+
+The BSA calculation was repeated with increasing Shrake–Rupley surface sampling:
+
+| Points per atom | Interface BSA (Å²) | Absolute change vs. previous setting |
+|---:|---:|---:|
+| 100 | 728.29 | — |
+| 300 | 721.24 | 0.97% |
+| 500 | 719.43 | 0.25% |
+
+The difference between 300 and 500 points per atom is approximately 0.25%, suggesting that the estimate is numerically stabilizing for this structure and these settings. This does not establish biological validity or eliminate uncertainty due to structure resolution, missing residues, atom selection, or the chosen SASA method.
 
 ## Reproducibility and software validation
 
-The case study is run by `scripts/analyze_case_study.py`. The latest successful GitHub Actions run (19 December 2026) passed **21 unit tests**, completed the 1N8Z contact/CDR/BSA workflow, and uploaded the generated CSV and JSON outputs.
+The case study is run by `scripts/analyze_case_study.py`. The latest successful GitHub Actions run (19 December 2026) passed **24 unit tests**, completed the 1N8Z contact/CDR/BSA workflow, and uploaded the generated CSV and JSON outputs.
 
 The automated outputs include:
 - `1N8Z_contacts_5A.csv`
@@ -71,14 +93,17 @@ The automated outputs include:
 - `1N8Z_imgt_mapping.csv`
 - `1N8Z_cdr_summary.csv`
 - `1N8Z_summary.json`
+- `1N8Z_cutoff_sensitivity.csv`
+- `1N8Z_bsa_convergence.csv`
+- `1N8Z_contacts_4p0A.csv` and `1N8Z_contacts_6p0A.csv`
 
 Passing software tests confirms execution of the tested code paths. It does not independently validate the biological interpretation of the interface, the experimental completeness of the structure, or the general accuracy of CDR mapping across antibody structures.
 
 ## Limitations and next validation steps
 
 1. **CDR mapping:** the pipeline maps the variable-domain sequence returned by AbNumber/ANARCII back to coordinate residues by sequence alignment. The automated 1N8Z output identifies chain A as kappa (K) and chain B as heavy (H), and maps 107 and 120 variable-domain residues, respectively. This is a useful internal consistency check, but broader validation should compare mappings against an independently curated antibody numbering reference and test additional antibodies with different insertions and unresolved loops.
-2. **Cutoff sensitivity:** 5.0 Å is a conventional but user-selected geometric threshold. Repeat the analysis at several cutoffs (for example 4.0, 5.0, and 6.0 Å) before drawing conclusions about which residues dominate the interface.
-3. **BSA convergence:** repeat Shrake–Rupley calculations with higher surface sampling (for example 300–500 points per atom) to assess numerical sensitivity.
+2. **Cutoff sensitivity:** the automated 4.0/5.0/6.0 Å analysis quantifies how contact counts change with the threshold. Residue-level conclusions should be checked across cutoffs rather than inferred from one value alone.
+3. **BSA convergence:** the 300-to-500 point estimate changes by approximately 0.25% in this case study. This supports numerical stability at the tested resolution, but further parameter and structure-level checks remain relevant.
 4. **Structure completeness:** inspect missing residues, alternate conformations, insertion codes, and biological assembly selection before interpreting the structure.
 5. **Glycosylation:** this implementation intentionally excludes glycans. A future glycan-aware mode would require explicit atom/residue selection and a documented treatment of glycan contributions.
 

@@ -135,6 +135,15 @@ Chemical interactions are also mapped to IMGT CDR/framework regions and exported
 
 These descriptors help inspect interface composition, but they must not be interpreted as binding free energy, affinity, specificity, or evidence that a designed antibody will work experimentally.
 
+## Comparing the two case studies
+
+After the individual analyses, `scripts/compare_case_studies.py` creates:
+- `antibody_interface_comparison.csv/json`: geometric contacts, protein-only interface BSA, and candidate chemical-interaction counts for each complex.
+- `cdr_contact_comparison.csv`: residue-pair contacts and unique antibody residues by IMGT region.
+- `cdr_chemical_interaction_comparison.csv`: candidate chemical interactions attributed to IMGT CDR/framework regions.
+
+The comparison is descriptive. Trastuzumab–HER2 and adalimumab–TNFα involve different antigens, epitopes, constructs, structures, and crystallographic contexts. Their raw contact or interaction counts cannot be used to rank antibody quality or affinity.
+
 ## Scientific scope and limitations
 
 - This is a descriptive structural analysis tool, not a binding-affinity, developability, or therapeutic-performance predictor.

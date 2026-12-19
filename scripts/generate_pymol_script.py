@@ -93,7 +93,7 @@ def main():
     parser.add_argument("--pdb", default="1N8Z.pdb")
     parser.add_argument("--mapping", default="results/automated/1N8Z_imgt_mapping.csv")
     parser.add_argument("--contacts", default="results/automated/1N8Z_contacts_with_cdr.csv")
-    parser.add_argument("--output", default="results/1N8Z_interface.pml")
+    parser.add_argument("--output", default="results/automated/1N8Z_interface.pml")
     parser.add_argument("--output-prefix", default="results/1N8Z")
     args = parser.parse_args()
     script = build_pymol_script(args.pdb, args.mapping, args.contacts, args.output_prefix)

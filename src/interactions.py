@@ -66,8 +66,14 @@ def _is_acidic_acceptor(residue, atom):
     return _atom_name(atom) in _ACIDIC_ACCEPTORS.get(residue.resname, set())
 
 
-def _is_basic_donor(residue, atom):
-    return _atom_name(atom) in _BASIC_DONORS.get(residue.resname, set())
+def _is_basic_positive_atom(residue, atom):
+    # Only side-chain groups commonly protonated at physiological pH.
+    positive_atoms = {
+        "ARG": {"NE", "NH1", "NH2"},
+        "LYS": {"NZ"},
+        "HIS": {"ND1", "NE2"},
+    }
+    return _atom_name(atom) in positive_atoms.get(residue.resname, set())
 
 
 def _is_hydrophobic_carbon(residue, atom):
@@ -75,10 +81,6 @@ def _is_hydrophobic_carbon(residue, atom):
         atom.element.upper() == "C"
         and _atom_name(atom) in _HYDROPHOBIC_CARBONS.get(residue.resname, set())
     )
-
-
-def _heavy_atoms(residue):
-    return [a for a in residue.get_atoms() if a.element.upper() not in {"H", "D"}]
 
 
 def _aggregate_pair(kind, ab_chain, ab_res, ag_chain, ag_res,
@@ -156,7 +158,7 @@ def analyze_chemical_interactions(model, antibody_chains: list[str],
                 salt = _aggregate_pair(
                     "salt_bridge_candidate", chain_id, ab_res,
                     antigen_chain, ag_res, ab_atoms, ag_atoms, 4.0,
-                    _is_basic_donor, _is_acidic_acceptor,
+                    _is_basic_positive_atom, _is_acidic_acceptor,
                     "basic_N_to_acidic_O_distance",
                 )
                 if salt is None:
@@ -164,7 +166,7 @@ def analyze_chemical_interactions(model, antibody_chains: list[str],
                         "salt_bridge_candidate", chain_id, ab_res,
                         antigen_chain, ag_res, ag_atoms, ab_atoms, 4.0,
                         lambda _res, atom: _is_acidic_acceptor(ab_res, atom),
-                        lambda _res, atom: _is_basic_donor(ag_res, atom),
+                        lambda _res, atom: _is_basic_positive_atom(ag_res, atom),
                         "acidic_O_to_basic_N_distance; basic group on antigen",
                     )
                 if salt:
@@ -196,3 +198,53 @@ def summarize_chemical_interactions(interactions: pd.DataFrame) -> dict:
         str(kind): int(count)
         for kind, count in interactions.groupby("interaction_type").size().items()
     }
+
+
+def annotate_interactions_with_cdr(interactions: pd.DataFrame,
+                                   residue_mapping: pd.DataFrame) -> pd.DataFrame:
+    """Attach antibody IMGT CDR/framework labels to chemical interaction rows."""
+    if interactions.empty:
+        return interactions.copy()
+    required = {"antibody_chain", "antibody_residue"}
+    if not required.issubset(interactions.columns):
+        raise ValueError(f"Interactions table must contain columns: {sorted(required)}")
+    if residue_mapping.empty:
+        raise ValueError("Residue mapping is empty.")
+    annotated = interactions.merge(
+        residue_mapping[["antibody_chain", "pdb_residue", "imgt_position", "region"]],
+        left_on=["antibody_chain", "antibody_residue"],
+        right_on=["antibody_chain", "pdb_residue"],
+        how="left", validate="many_to_one",
+    ).drop(columns=["pdb_residue"])
+    if annotated["region"].isna().any():
+        missing = annotated.loc[
+            annotated["region"].isna(), ["antibody_chain", "antibody_residue"]
+        ].drop_duplicates()
+        labels = ", ".join(
+            f"{row.antibody_chain}:{row.antibody_residue}" for row in missing.itertuples()
+        )
+        raise ValueError(f"Some interaction residues could not be mapped to IMGT: {labels}")
+    return annotated
+
+
+def summarize_chemical_interactions_by_region(annotated: pd.DataFrame) -> pd.DataFrame:
+    """Count interaction residue pairs and unique antibody residues by CDR/region."""
+    columns = ["region", "interaction_type", "unique_antibody_residues",
+               "residue_pair_interactions"]
+    if annotated.empty:
+        return pd.DataFrame(columns=columns)
+    required = {"region", "interaction_type", "antibody_chain", "antibody_residue"}
+    if not required.issubset(annotated.columns):
+        raise ValueError(f"Annotated interactions must contain columns: {sorted(required)}")
+    grouped = annotated.groupby(["region", "interaction_type"], dropna=False)
+    pairs = grouped.size().rename("residue_pair_interactions")
+    residues = (
+        annotated[["region", "interaction_type", "antibody_chain", "antibody_residue"]]
+        .drop_duplicates()
+        .groupby(["region", "interaction_type"], dropna=False)
+        .size()
+        .rename("unique_antibody_residues")
+    )
+    return pd.concat([residues, pairs], axis=1).reset_index()[columns].sort_values(
+        ["region", "interaction_type"]
+    ).reset_index(drop=True)

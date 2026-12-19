@@ -43,7 +43,7 @@ total_buried_area = SASA(antibody alone) + SASA(antigen alone) - SASA(complex)
 interface_BSA = total_buried_area / 2
 ```
 
-SASA is calculated with Biopython's Shrake–Rupley implementation, using a 1.4 Å solvent probe and 100 surface points per atom by default. The reported interface BSA is half the total loss of solvent-accessible area, a common convention for a two-partner interface. Only standard amino-acid residues in the selected chains are included; glycans, ligands, waters, ions, and other non-protein entities are excluded. Values depend on atom coordinates, missing residues, probe radius, and surface sampling resolution.
+SASA is calculated with Biopython's Shrake–Rupley implementation, using a 1.4 Å solvent probe and 100 surface points per atom by default. The reported interface BSA is half the total loss of solvent-accessible area, a common convention for a two-partner interface. Only standard amino-acid residues in the selected chains are included; glycans, ligands, waters, ions, and other non-protein entities are excluded. Values depend on atom coordinates, missing residues, probe radius, and surface sampling resolution. The implementation filters residues consistently before both surface calculation and area summation, so excluded non-protein residues cannot occlude the protein SASA.
 
 ## Case study: trastuzumab–HER2 (PDB 1N8Z)
 
@@ -77,11 +77,31 @@ For the protein-only SASA calculation (Shrake–Rupley; 1.4 Å probe; 100 points
 - Total buried area: 1,456.59 Å².
 - Interface BSA (half the total buried area): 728.29 Å².
 
+### Parameter sensitivity
+
+The automated workflow also repeats the contact analysis at 4.0, 5.0, and 6.0 Å and the BSA calculation at 100, 300, and 500 surface points per atom.
+
+| Heavy-atom cutoff | Residue-pair contacts | Antibody residues | HER2 residues | Atom pairs |
+|---:|---:|---:|---:|---:|
+| 4.0 Å | 32 | 14 | 17 | 107 |
+| 5.0 Å | 47 | 21 | 19 | 403 |
+| 6.0 Å | 76 | 26 | 22 | 977 |
+
+The increase is expected because a larger distance threshold includes additional residue pairs. It shows why contact counts must always be reported together with the cutoff.
+
+| Surface points per atom | Interface BSA (Å²) | Change vs. previous sampling |
+|---:|---:|---:|
+| 100 | 728.29 | — |
+| 300 | 721.24 | 0.97% |
+| 500 | 719.43 | 0.25% |
+
+The BSA estimate changes by about 0.25% between 300 and 500 points per atom, suggesting numerical stabilization at this resolution for this structure and these settings. This is a numerical convergence check, not experimental or biological validation.
+
 These are descriptive geometric and surface-area measurements, not energetic measurements or evidence of binding affinity. The BSA excludes glycans and other non-protein entities. The CDR assignments are produced by AbNumber/ANARCII using IMGT numbering and IMGT CDR definitions; they remain dependent on the selected numbering convention and the correctness of mapping the sequence to the coordinate residues.
 
 ## Validation status
 
-The latest successful GitHub Actions run (19 December 2026) installed the dependencies, passed all 21 unit tests, executed the automated 1N8Z contact/CDR/BSA analysis, and uploaded the five output files as a workflow artifact.
+The latest successful GitHub Actions run (19 December 2026) installed the dependencies, passed all 24 unit tests, executed the automated 1N8Z contact/CDR/BSA analysis, and uploaded the generated CSV and JSON outputs as a workflow artifact.
 
 Successful software tests establish that tested code paths execute as expected. They do not independently establish biological validity of every contact, CDR assignment, or BSA value. The case study is a reproducible software test and a worked structural example, not an independent experimental validation.
 

@@ -30,7 +30,7 @@ jobs:
       - name: Run unit tests
         run: pytest -q
       - name: Download 1N8Z and run the case study
-        run: python scripts/analyze_case_study.py --pdb 1N8Z.pdb --out results/automated
+        run: PYTHONPATH=. python scripts/analyze_case_study.py --pdb 1N8Z.pdb --out results/automated
       - name: Upload case-study results
         uses: actions/upload-artifact@v4
         with:

@@ -1,6 +1,7 @@
 """Run reproducible contact, CDR, and BSA sensitivity analyses for PDB 1N8Z."""
 import argparse
 import json
+import math
 from pathlib import Path
 import urllib.request
 
@@ -32,8 +33,10 @@ def main():
 
     if any(n < 20 for n in args.bsa_points):
         parser.error("Every --bsa-points value must be at least 20")
-    if any(c <= 0 for c in args.cutoffs):
-        parser.error("Every --cutoffs value must be greater than zero")
+    if any(not math.isfinite(c) or c <= 0 for c in args.cutoffs):
+        parser.error("Every --cutoffs value must be finite and greater than zero")
+    if 5.0 not in args.cutoffs:
+        parser.error("--cutoffs must include 5.0 Å as the reference threshold")
     if len(set(args.bsa_points)) != len(args.bsa_points):
         parser.error("--bsa-points values must be unique")
     if len(set(args.cutoffs)) != len(args.cutoffs):
@@ -90,10 +93,22 @@ def main():
         bsa_by_points[str(points)] = calculate_buried_surface_area(
             model, ["A", "B"], "C", n_points=points
         )
-    bsa_df = pd.DataFrame([
-        {"n_points": int(points), **values}
-        for points, values in bsa_by_points.items()
-    ])
+    bsa_rows = []
+    bsa_relative_changes = {}
+    previous_bsa = None
+    for points, values in bsa_by_points.items():
+        current_bsa = values["interface_bsa_A2"]
+        relative_change = None
+        if previous_bsa is not None and previous_bsa != 0:
+            relative_change = abs(current_bsa - previous_bsa) / abs(previous_bsa) * 100
+        bsa_relative_changes[points] = relative_change
+        bsa_rows.append({
+            "n_points": int(points),
+            **values,
+            "change_vs_previous_percent": relative_change,
+        })
+        previous_bsa = current_bsa
+    bsa_df = pd.DataFrame(bsa_rows)
     bsa_df.to_csv(out / "1N8Z_bsa_convergence.csv", index=False)
 
     summary = {
@@ -103,6 +118,7 @@ def main():
         "cutoff_sensitivity": cutoff_rows,
         "bsa_default": bsa_by_points[str(100)] if "100" in bsa_by_points else None,
         "bsa_convergence": bsa_by_points,
+        "bsa_relative_change_vs_previous_percent": bsa_relative_changes,
         "cdr_definition": "IMGT",
         "numbering_scheme": "IMGT",
         "cdr_summary": cdr_summary.to_dict(orient="records"),

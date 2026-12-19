@@ -11,6 +11,7 @@ A Python/Streamlit tool for descriptive structural analysis of antibody–antige
 - Optionally number antibody variable domains with AbNumber/ANARCII using IMGT and annotate contacts as CDR-H1/H2/H3, CDR-L1/L2/L3, or framework.
 - Calculate solvent-accessible surface area (SASA) and buried surface area (BSA) with the Shrake–Rupley algorithm.
 - Summarize unique antibody residues and residue-pair contacts by region.
+- Screen candidate hydrogen bonds, salt bridges, and hydrophobic contacts using explicit atom-type definitions and distance cutoffs.
 
 ## Installation
 
@@ -117,6 +118,20 @@ These are descriptive geometric and surface-area measurements, not energetic mea
 The latest successful GitHub Actions run (19 December 2026) installed the dependencies, passed all 24 unit tests, executed the automated 1N8Z contact/CDR/BSA analysis, and uploaded the generated CSV and JSON outputs as a workflow artifact.
 
 Successful software tests establish that tested code paths execute as expected. They do not independently establish biological validity of every contact, CDR assignment, or BSA value. The case study is a reproducible software test and a worked structural example, not an independent experimental validation.
+
+## Candidate chemical interaction descriptors
+
+The workflow also exports `*_chemical_interactions.csv` and includes counts in the JSON summary. The current screening definitions are:
+
+| Descriptor | Atom selection | Distance cutoff | Interpretation |
+|---|---|---:|---|
+| Hydrogen-bond candidate | Common backbone/side-chain donor N or O to acceptor N or O | 3.5 Å | Distance-only donor–acceptor candidate |
+| Salt-bridge candidate | Basic side-chain N to Asp/Glu carboxylate O | 4.0 Å | Geometric proximity of oppositely charged groups |
+| Hydrophobic contact | Selected hydrophobic side-chain carbon atoms | 4.5 Å | Nonpolar side-chain proximity |
+
+**Important limitation:** the current hydrogen-bond screen does not validate donor–hydrogen–acceptor angles. Most deposited PDB structures do not contain explicit hydrogen atoms, so these rows are reported as *candidates*, not confirmed hydrogen bonds. Histidine protonation/tautomer state, side-chain protonation, alternate conformations, waters, glycans, and other non-protein entities are not modeled. Salt bridges and hydrophobic contacts are likewise distance-based classifications, not energies. Atom definitions are conservative and do not cover every possible interaction chemistry.
+
+These descriptors help inspect interface composition, but they must not be interpreted as binding free energy, affinity, specificity, or evidence that a designed antibody will work experimentally.
 
 ## Scientific scope and limitations
 

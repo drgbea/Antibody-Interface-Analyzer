@@ -15,8 +15,13 @@ def _protein_model(model, keep_chains: set[str]):
         if chain.id not in keep_chains:
             copied.detach_child(chain.id)
             continue
+        # Retain exactly the same standard amino-acid residues used by the
+        # SASA summation. Otherwise an unusual non-protein residue with a
+        # blank hetero flag could occlude the protein surface without being
+        # counted in the returned SASA.
+        protein_ids = {residue.id for residue, _ in protein_residues(chain)}
         for residue in list(chain.get_residues()):
-            if residue.id[0] != " ":
+            if residue.id not in protein_ids:
                 chain.detach_child(residue.id)
     return copied
 

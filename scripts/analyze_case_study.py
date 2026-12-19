@@ -10,6 +10,7 @@ from Bio.PDB import PDBParser
 
 from src.contacts import analyze_interface, summarize_interface
 from src.bsa import calculate_buried_surface_area
+from src.interactions import analyze_chemical_interactions, summarize_chemical_interactions
 from src.numbering import (
     number_antibody_chain,
     annotate_contacts_with_cdr,
@@ -69,11 +70,18 @@ def main():
     mapping = pd.concat(mappings, ignore_index=True)
     annotated = annotate_contacts_with_cdr(contacts, mapping)
     cdr_summary = summarize_cdr_contribution(annotated)
+    chemical_interactions = analyze_chemical_interactions(
+        model, antibody_chains, antigen_chain
+    )
+    chemical_summary = summarize_chemical_interactions(chemical_interactions)
 
     contacts.to_csv(out / f"{prefix}_contacts_5A.csv", index=False)
     mapping.to_csv(out / f"{prefix}_imgt_mapping.csv", index=False)
     annotated.to_csv(out / f"{prefix}_contacts_with_cdr.csv", index=False)
     cdr_summary.to_csv(out / f"{prefix}_cdr_summary.csv", index=False)
+    chemical_interactions.to_csv(
+        out / f"{prefix}_chemical_interactions.csv", index=False
+    )
 
     cutoff_rows = []
     for cutoff in sorted(args.cutoffs):
@@ -114,6 +122,16 @@ def main():
         "bsa_default": bsa_by_points.get("100"),
         "bsa_convergence": bsa_by_points,
         "bsa_relative_change_vs_previous_percent": bsa_relative_changes,
+        "chemical_interaction_summary": chemical_summary,
+        "chemical_interaction_cutoffs_A": {
+            "hydrogen_bond_candidate": 3.5,
+            "salt_bridge_candidate": 4.0,
+            "hydrophobic_contact": 4.5,
+        },
+        "hydrogen_bond_caveat": (
+            "Distance-only donor-acceptor candidates; hydrogen positions and "
+            "D-H-A angles are not validated when explicit hydrogens are absent."
+        ),
         "cdr_definition": "IMGT",
         "numbering_scheme": "IMGT",
         "cdr_summary": cdr_summary.to_dict(orient="records"),

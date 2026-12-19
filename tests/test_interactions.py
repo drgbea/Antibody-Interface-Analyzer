@@ -3,7 +3,10 @@ import numpy as np
 import pandas as pd
 from Bio.PDB import Structure, Model, Chain, Residue, Atom
 
-from src.interactions import analyze_chemical_interactions, summarize_chemical_interactions
+from src.interactions import (
+    analyze_chemical_interactions, summarize_chemical_interactions,
+    annotate_interactions_with_cdr, summarize_chemical_interactions_by_region,
+)
 
 
 def add_atom(residue, name, element, xyz, serial):
@@ -59,6 +62,32 @@ class ChemicalInteractionTests(unittest.TestCase):
         hb = result[result.interaction_type == "hydrogen_bond_candidate"]
         self.assertEqual(len(hb), 1)
         self.assertIn("no hydrogen-angle validation", hb.iloc[0].geometry_evidence)
+
+
+    def test_asparagine_donor_is_not_misclassified_as_salt_bridge(self):
+        model = make_model(
+            make_residue("ASN", 1, [("ND2", "N", [0, 0, 0])]),
+            make_residue("ASP", 2, [("OD1", "O", [3, 0, 0])]),
+        )
+        result = analyze_chemical_interactions(model, ["H"], "A")
+        self.assertTrue(result[result.interaction_type == "salt_bridge_candidate"].empty)
+
+    def test_chemical_interactions_can_be_grouped_by_cdr(self):
+        interactions = pd.DataFrame([{
+            "interaction_type": "salt_bridge_candidate",
+            "antibody_chain": "H", "antibody_residue": "ARG 50",
+            "antigen_chain": "A", "antigen_residue": "ASP 10",
+            "minimum_distance_A": 3.0, "atom_pairs_within_cutoff": 1,
+            "geometry_evidence": "test",
+        }])
+        mapping = pd.DataFrame([{
+            "antibody_chain": "H", "pdb_residue": "ARG 50",
+            "imgt_position": "H50", "region": "CDR-H2",
+        }])
+        annotated = annotate_interactions_with_cdr(interactions, mapping)
+        summary = summarize_chemical_interactions_by_region(annotated)
+        self.assertEqual(summary.iloc[0].region, "CDR-H2")
+        self.assertEqual(summary.iloc[0].residue_pair_interactions, 1)
 
     def test_summary_empty(self):
         result = summarize_chemical_interactions(pd.DataFrame())

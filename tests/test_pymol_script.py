@@ -17,34 +17,51 @@ class PyMOLScriptTests(unittest.TestCase):
             pymol_resi("not a residue")
 
     def test_selection_deduplicates_residues(self):
-        self.assertEqual(
-            selection("A", ["ASP 28", "GLY 30", "ASP 28"]),
-            "chain A and resi 28+30",
-        )
+        self.assertEqual(selection("A", ["ASP 28", "GLY 30", "ASP 28"]),
+                         "chain A and resi 28+30")
 
-    def test_build_script_contains_cdr_and_interface_selections(self):
+    def test_build_script_supports_non_default_chain_ids(self):
         with tempfile.TemporaryDirectory() as directory:
             mapping_path = Path(directory) / "mapping.csv"
             contacts_path = Path(directory) / "contacts.csv"
             pd.DataFrame([
-                {"antibody_chain": "A", "pdb_residue": "TYR 49", "region": "Framework"},
-                {"antibody_chain": "B", "pdb_residue": "GLY 103", "region": "CDR-H3"},
-                {"antibody_chain": "A", "pdb_residue": "THR 94", "region": "CDR-L3"},
+                {"antibody_chain": "B", "pdb_residue": "TYR 49", "region": "Framework", "chain_type": "K"},
+                {"antibody_chain": "C", "pdb_residue": "GLY 103", "region": "CDR-H3", "chain_type": "H"},
+                {"antibody_chain": "B", "pdb_residue": "THR 94", "region": "CDR-L3", "chain_type": "K"},
             ]).to_csv(mapping_path, index=False)
             pd.DataFrame([
-                {"antibody_chain": "B", "antibody_residue": "GLY 103",
-                 "antigen_chain": "C", "antigen_residue": "LYS 593"},
-                {"antibody_chain": "A", "antibody_residue": "THR 94",
-                 "antigen_chain": "C", "antigen_residue": "ASP 560"},
+                {"antibody_chain": "C", "antibody_residue": "GLY 103",
+                 "antigen_chain": "A", "antigen_residue": "LYS 593"},
+                {"antibody_chain": "B", "antibody_residue": "THR 94",
+                 "antigen_chain": "A", "antigen_residue": "ASP 560"},
             ]).to_csv(contacts_path, index=False)
 
-            script = build_pymol_script(
-                "1N8Z.pdb", str(mapping_path), str(contacts_path)
-            )
-            self.assertIn("select cdr_h3_b, chain B and resi 103", script)
-            self.assertIn("select cdr_l3_a, chain A and resi 94", script)
-            self.assertIn("select interface_antigen_c, chain C and resi 560+593", script)
-            self.assertIn("save results/1N8Z_interface.pse", script)
+            script = build_pymol_script("3WD5.pdb", str(mapping_path),
+                                        str(contacts_path), "results/3WD5",
+                                        antigen_chain="A")
+            self.assertIn("color gray70, chain A", script)
+            self.assertIn("color lightblue, chain B", script)
+            self.assertIn("color slate, chain C", script)
+            self.assertIn("select cdr_h3_c, chain C and resi 103", script)
+            self.assertIn("select interface_antigen_a, chain A and resi 560+593", script)
+            self.assertIn("show sticks, (interface_ab_b or interface_ab_c)", script)
+            self.assertIn("save results/3WD5_interface.pse", script)
+
+    def test_antigen_chain_mismatch_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            mapping_path = Path(directory) / "mapping.csv"
+            contacts_path = Path(directory) / "contacts.csv"
+            pd.DataFrame([
+                {"antibody_chain": "B", "pdb_residue": "TYR 49", "region": "Framework", "chain_type": "K"},
+                {"antibody_chain": "C", "pdb_residue": "GLY 103", "region": "CDR-H3", "chain_type": "H"},
+            ]).to_csv(mapping_path, index=False)
+            pd.DataFrame([
+                {"antibody_chain": "C", "antibody_residue": "GLY 103",
+                 "antigen_chain": "A", "antigen_residue": "LYS 593"},
+            ]).to_csv(contacts_path, index=False)
+            with self.assertRaises(ValueError):
+                build_pymol_script("3WD5.pdb", str(mapping_path),
+                                   str(contacts_path), antigen_chain="C")
 
 
 if __name__ == "__main__":

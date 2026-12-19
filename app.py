@@ -8,6 +8,7 @@ import streamlit as st
 from Bio.PDB import PDBParser
 
 from src.contacts import analyze_interface, summarize_interface
+from src.bsa import calculate_buried_surface_area
 from src.numbering import annotate_contacts_with_cdr, number_antibody_chain, summarize_cdr_contribution
 from src.structure import chain_ids
 
@@ -84,6 +85,25 @@ if st.button("Analyze interface", type="primary"):
         m2.metric("Antibody residues involved", summary["antibody_residue_count"])
         m3.metric("Antigen residues involved", summary["antigen_residue_count"])
         st.caption("A contact is a geometric observation, not evidence of favorable binding or high affinity.")
+
+        st.subheader("Buried surface area (BSA)")
+        try:
+            bsa = calculate_buried_surface_area(model, [light, heavy], antigen)
+            b1, b2, b3 = st.columns(3)
+            b1.metric("Interface BSA (Å²)", f"{bsa['interface_bsa_A2']:.1f}")
+            b2.metric("Total area buried (Å²)", f"{bsa['total_buried_area_A2']:.1f}")
+            b3.metric("Complex protein SASA (Å²)", f"{bsa['complex_sasa_A2']:.1f}")
+            st.caption(
+                "BSA convention: total buried area = SASA(antibody alone) + "
+                "SASA(antigen alone) − SASA(complex); interface BSA is half "
+                "that value. Shrake–Rupley, 1.4 Å probe, 100 points per atom. "
+                "Only standard protein residues are included; glycans and "
+                "other non-protein entities are excluded."
+            )
+            with st.expander("BSA calculation details"):
+                st.json(bsa)
+        except Exception as exc:
+            st.warning(f"BSA calculation could not be completed: {exc}")
 
         contacts_to_show = contacts
         if annotate_cdrs and not contacts.empty:

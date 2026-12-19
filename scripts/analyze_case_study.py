@@ -8,6 +8,7 @@ import pandas as pd
 from Bio.PDB import PDBParser
 
 from src.contacts import analyze_interface, summarize_interface
+from src.bsa import calculate_buried_surface_area
 from src.numbering import number_antibody_chain, annotate_contacts_with_cdr, summarize_cdr_contribution
 
 
@@ -30,6 +31,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
 
     contacts = analyze_interface(model, ["A", "B"], "C", 5.0)
+    bsa = calculate_buried_surface_area(model, ["A", "B"], "C")
     light_map = number_antibody_chain(model["A"], "A", scheme="imgt", cdr_definition="imgt")
     heavy_map = number_antibody_chain(model["B"], "B", scheme="imgt", cdr_definition="imgt")
     mapping = pd.concat([light_map, heavy_map], ignore_index=True)
@@ -44,6 +46,7 @@ def main():
         "pdb_id": "1N8Z",
         "cutoff_A": 5.0,
         "geometric_summary": summarize_interface(contacts),
+        "bsa": bsa,
         "cdr_definition": "IMGT",
         "numbering_scheme": "IMGT",
         "cdr_summary": cdr_summary.to_dict(orient="records"),

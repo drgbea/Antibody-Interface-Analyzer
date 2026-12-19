@@ -115,7 +115,7 @@ These are descriptive geometric and surface-area measurements, not energetic mea
 
 ## Validation status
 
-The latest successful GitHub Actions run (19 December 2026) installed the dependencies, passed all 24 unit tests, executed the automated 1N8Z contact/CDR/BSA analysis, and uploaded the generated CSV and JSON outputs as a workflow artifact.
+The GitHub Actions workflow installs the project dependencies, runs the unit-test suite, executes the automated 1N8Z and 3WD5 case studies, and uploads generated CSV, JSON, and PyMOL-script outputs as workflow artifacts. The status of the latest run is available in the repository's Actions tab.
 
 Successful software tests establish that tested code paths execute as expected. They do not independently establish biological validity of every contact, CDR assignment, or BSA value. The case study is a reproducible software test and a worked structural example, not an independent experimental validation.
 

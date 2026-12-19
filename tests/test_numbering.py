@@ -41,14 +41,15 @@ class NumberingMappingTests(unittest.TestCase):
 
     def test_summary_counts_unique_residues_and_pairs(self):
         data = pd.DataFrame([
-            {"antibody_residue": "TYR 30", "region": "CDR-L1"},
-            {"antibody_residue": "TYR 30", "region": "CDR-L1"},
-            {"antibody_residue": "SER 31", "region": "CDR-L1"},
-            {"antibody_residue": "ARG 50", "region": "Framework"},
+            {"antibody_chain": "L", "antibody_residue": "TYR 30", "region": "CDR-L1"},
+            {"antibody_chain": "L", "antibody_residue": "TYR 30", "region": "CDR-L1"},
+            {"antibody_chain": "L", "antibody_residue": "SER 31", "region": "CDR-L1"},
+            {"antibody_chain": "H", "antibody_residue": "TYR 30", "region": "CDR-L1"},
+            {"antibody_chain": "H", "antibody_residue": "ARG 50", "region": "Framework"},
         ])
         result = summarize_cdr_contribution(data).set_index("region")
-        self.assertEqual(result.loc["CDR-L1", "unique_antibody_residues"], 2)
-        self.assertEqual(result.loc["CDR-L1", "residue_pair_contacts"], 3)
+        self.assertEqual(result.loc["CDR-L1", "unique_antibody_residues"], 3)
+        self.assertEqual(result.loc["CDR-L1", "residue_pair_contacts"], 4)
         self.assertEqual(result.loc["Framework", "unique_antibody_residues"], 1)
 
 

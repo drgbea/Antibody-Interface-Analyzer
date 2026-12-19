@@ -9,6 +9,7 @@ from Bio.PDB import PDBParser
 
 from src.contacts import analyze_interface, summarize_interface
 from src.bsa import calculate_buried_surface_area
+from src.interactions import analyze_chemical_interactions, summarize_chemical_interactions
 from src.numbering import annotate_contacts_with_cdr, number_antibody_chain, summarize_cdr_contribution
 from src.structure import chain_ids
 
@@ -85,6 +86,29 @@ if st.button("Analyze interface", type="primary"):
         m2.metric("Antibody residues involved", summary["antibody_residue_count"])
         m3.metric("Antigen residues involved", summary["antigen_residue_count"])
         st.caption("A contact is a geometric observation, not evidence of favorable binding or high affinity.")
+
+        st.subheader("Candidate chemical interactions")
+        try:
+            interactions = analyze_chemical_interactions(model, [light, heavy], antigen)
+            interaction_summary = summarize_chemical_interactions(interactions)
+            i1, i2, i3 = st.columns(3)
+            i1.metric("H-bond candidates", interaction_summary.get("hydrogen_bond_candidate", 0))
+            i2.metric("Salt-bridge candidates", interaction_summary.get("salt_bridge_candidate", 0))
+            i3.metric("Hydrophobic contacts", interaction_summary.get("hydrophobic_contact", 0))
+            st.caption(
+                "Screening based on heavy-atom distance cutoffs (3.5, 4.0 and 4.5 Å, respectively). "
+                "Hydrogen-bond candidates are not angle-validated when the PDB lacks explicit hydrogens. "
+                "These descriptors are not interaction energies or affinity estimates."
+            )
+            st.dataframe(interactions, use_container_width=True, hide_index=True)
+            st.download_button(
+                "Download chemical interaction CSV",
+                interactions.to_csv(index=False).encode("utf-8"),
+                file_name=f"{source_name.rsplit('.', 1)[0]}_chemical_interactions.csv",
+                mime="text/csv",
+            )
+        except Exception as exc:
+            st.warning(f"Chemical interaction screening could not be completed: {exc}")
 
         st.subheader("Buried surface area (BSA)")
         try:

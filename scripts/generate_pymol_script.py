@@ -1,4 +1,4 @@
-"""Generate a PyMOL visualization script from 1N8Z analysis CSV outputs."""
+"""Generate a PyMOL visualization script from antibody interface analysis CSVs."""
 import argparse
 import re
 from pathlib import Path
@@ -8,7 +8,7 @@ import pandas as pd
 
 def pymol_resi(label: str) -> str:
     """Convert labels such as 'ASP 28A' to PyMOL residue identifiers."""
-    match = re.fullmatch(r"[A-Z]{3}\s+(-?\d+)([A-Za-z]?)", str(label).strip())
+    match = re.fullmatch(r"[A-Z]{3}\\s+(-?\\d+)([A-Za-z]?)", str(label).strip())
     if not match:
         raise ValueError(f"Unrecognized PDB residue label: {label!r}")
     return match.group(1) + match.group(2)
@@ -17,20 +17,40 @@ def pymol_resi(label: str) -> str:
 def selection(chain: str, labels) -> str:
     """Build a PyMOL selection from a chain ID and PDB residue labels."""
     identifiers = {pymol_resi(label) for label in labels}
-    identifiers = sorted(identifiers, key=lambda x: (int(re.match(r"-?\d+", x).group()), x))
+    identifiers = sorted(identifiers, key=lambda x: (int(re.match(r"-?\\d+", x).group()), x))
     return f"chain {chain} and resi " + "+".join(identifiers) if identifiers else "none"
 
 
 def build_pymol_script(pdb_path: str, mapping_csv: str, contacts_csv: str,
-                       output_prefix: str = "results/1N8Z") -> str:
+                       output_prefix: str = "results/1N8Z",
+                       antigen_chain: str | None = None) -> str:
     mapping = pd.read_csv(mapping_csv)
     contacts = pd.read_csv(contacts_csv)
-    required_mapping = {"antibody_chain", "pdb_residue", "region"}
+    required_mapping = {"antibody_chain", "pdb_residue", "region", "chain_type"}
     required_contacts = {"antibody_chain", "antibody_residue", "antigen_chain", "antigen_residue"}
     if not required_mapping.issubset(mapping.columns):
         raise ValueError(f"Mapping CSV must contain: {sorted(required_mapping)}")
     if not required_contacts.issubset(contacts.columns):
         raise ValueError(f"Contacts CSV must contain: {sorted(required_contacts)}")
+    if mapping.empty or contacts.empty:
+        raise ValueError("Mapping and contact tables must not be empty.")
+
+    chain_types = mapping.groupby("antibody_chain")["chain_type"].agg(lambda x: set(x.astype(str)))
+    chain_colors = {}
+    for chain_id, types in chain_types.items():
+        if len(types) != 1:
+            raise ValueError(f"Chain {chain_id} has inconsistent antibody chain types: {types}")
+        chain_type = next(iter(types))
+        if chain_type not in {"H", "K", "L"}:
+            raise ValueError(f"Unsupported antibody chain type {chain_type!r} for chain {chain_id}")
+        chain_colors[str(chain_id)] = "slate" if chain_type == "H" else "lightblue"
+
+    antigen_ids = sorted(contacts["antigen_chain"].astype(str).unique())
+    if antigen_chain is not None and antigen_ids != [str(antigen_chain)]:
+        raise ValueError("The antigen chain argument does not match the contacts CSV.")
+    if len(antigen_ids) != 1:
+        raise ValueError("Contacts CSV must describe exactly one antigen chain.")
+    antigen_chain = antigen_ids[0]
 
     regions = {
         "CDR-H1": "tv_yellow", "CDR-H2": "orange", "CDR-H3": "red",
@@ -45,10 +65,10 @@ def build_pymol_script(pdb_path: str, mapping_csv: str, contacts_csv: str,
         "set cartoon_fancy_helices, 1",
         "set antialias, 2",
         "set ray_opaque_background, 1",
-        "color gray70, chain C",
-        "color lightblue, chain A",
-        "color slate, chain B",
+        f"color gray70, chain {antigen_chain}",
     ]
+    for chain_id, color in sorted(chain_colors.items()):
+        lines.append(f"color {color}, chain {chain_id}")
 
     for region, color in regions.items():
         subset = mapping[mapping["region"] == region]
@@ -69,34 +89,32 @@ def build_pymol_script(pdb_path: str, mapping_csv: str, contacts_csv: str,
         lines.append(f"select {name}, {selection(chain_id, labels)}")
         antibody_selections.append(name)
 
-    for chain_id in sorted(contacts["antigen_chain"].astype(str).unique()):
-        labels = contacts.loc[contacts["antigen_chain"].astype(str) == chain_id, "antigen_residue"]
-        name = f"interface_antigen_{chain_id.lower()}"
-        lines.extend([
-            f"select {name}, {selection(chain_id, labels)}",
-            f"show sticks, {name}",
-            f"color tv_orange, {name}",
-        ])
-
+    labels = contacts["antigen_residue"]
+    name = f"interface_antigen_{antigen_chain.lower()}"
     lines.extend([
-        "show sticks, " + " or ".join(antibody_selections),
+        f"select {name}, {selection(antigen_chain, labels)}",
+        f"show sticks, {name}",
+        f"color tv_orange, {name}",
+        "show sticks, (" + " or ".join(antibody_selections) + ")",
         "set stick_radius, 0.18",
         "orient complex",
         f"png {output_prefix}_interface.png, 1800, 1400, 300, ray=1",
         f"save {output_prefix}_interface.pse",
     ])
-    return "\n".join(lines) + "\n"
+    return "\\n".join(lines) + "\\n"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pdb", default="1N8Z.pdb")
-    parser.add_argument("--mapping", default="results/automated/1N8Z_imgt_mapping.csv")
-    parser.add_argument("--contacts", default="results/automated/1N8Z_contacts_with_cdr.csv")
-    parser.add_argument("--output", default="results/automated/1N8Z_interface.pml")
-    parser.add_argument("--output-prefix", default="results/1N8Z")
+    parser.add_argument("--pdb", required=True)
+    parser.add_argument("--mapping", required=True)
+    parser.add_argument("--contacts", required=True)
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--output-prefix", required=True)
+    parser.add_argument("--antigen-chain", required=True)
     args = parser.parse_args()
-    script = build_pymol_script(args.pdb, args.mapping, args.contacts, args.output_prefix)
+    script = build_pymol_script(args.pdb, args.mapping, args.contacts,
+                                args.output_prefix, args.antigen_chain)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(script)

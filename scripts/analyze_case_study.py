@@ -1,4 +1,4 @@
-"""Run reproducible contact, CDR, and BSA sensitivity analyses for PDB 1N8Z."""
+"""Run reproducible contact, CDR, and BSA analyses for an antibody complex."""
 import argparse
 import json
 import math
@@ -18,80 +18,77 @@ from src.numbering import (
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--pdb", default="1N8Z.pdb")
-    parser.add_argument("--out", default="results")
-    parser.add_argument(
-        "--bsa-points", type=int, nargs="+", default=[100, 300, 500],
-        help="Shrake-Rupley surface points per atom for BSA convergence analysis.",
-    )
-    parser.add_argument(
-        "--cutoffs", type=float, nargs="+", default=[4.0, 5.0, 6.0],
-        help="Heavy-atom distance cutoffs (Å) for contact sensitivity analysis.",
-    )
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pdb-id", default="1N8Z", help="RCSB PDB identifier.")
+    parser.add_argument("--pdb", default=None, help="Optional local PDB file.")
+    parser.add_argument("--antibody-chains", nargs=2, default=["A", "B"],
+                        metavar=("LIGHT", "HEAVY"))
+    parser.add_argument("--antigen-chain", default="C")
+    parser.add_argument("--out", default="results/automated")
+    parser.add_argument("--bsa-points", type=int, nargs="+", default=[100, 300, 500])
+    parser.add_argument("--cutoffs", type=float, nargs="+", default=[4.0, 5.0, 6.0])
     args = parser.parse_args()
 
+    pdb_id = args.pdb_id.upper()
+    antibody_chains = args.antibody_chains
+    antigen_chain = args.antigen_chain
+    if len(set(antibody_chains + [antigen_chain])) != 3:
+        parser.error("The two antibody chains and antigen chain must be distinct.")
     if any(n < 20 for n in args.bsa_points):
         parser.error("Every --bsa-points value must be at least 20")
     if any(not math.isfinite(c) or c <= 0 for c in args.cutoffs):
         parser.error("Every --cutoffs value must be finite and greater than zero")
     if 5.0 not in args.cutoffs:
         parser.error("--cutoffs must include 5.0 Å as the reference threshold")
-    if len(set(args.bsa_points)) != len(args.bsa_points):
-        parser.error("--bsa-points values must be unique")
-    if len(set(args.cutoffs)) != len(args.cutoffs):
-        parser.error("--cutoffs values must be unique")
+    if len(set(args.bsa_points)) != len(args.bsa_points) or len(set(args.cutoffs)) != len(args.cutoffs):
+        parser.error("Values in --bsa-points and --cutoffs must be unique")
 
-    pdb_path = Path(args.pdb)
+    pdb_path = Path(args.pdb) if args.pdb else Path(f"{pdb_id}.pdb")
     if not pdb_path.exists():
-        url = "https://files.rcsb.org/download/1N8Z.pdb"
-        request = urllib.request.Request(
-            url, headers={"User-Agent": "AntibodyInterfaceAnalyzer/0.3"}
-        )
+        url = f"https://files.rcsb.org/download/{pdb_id}.pdb"
+        request = urllib.request.Request(url, headers={"User-Agent": "AntibodyInterfaceAnalyzer/0.4"})
         with urllib.request.urlopen(request, timeout=30) as response:
             pdb_path.write_bytes(response.read())
 
-    structure = PDBParser(QUIET=True).get_structure("1N8Z", str(pdb_path))
+    structure = PDBParser(QUIET=True).get_structure(pdb_id, str(pdb_path))
     model = next(structure.get_models())
+    available = {chain.id for chain in model.get_chains()}
+    missing = set(antibody_chains + [antigen_chain]) - available
+    if missing:
+        parser.error(f"Chain(s) not found in {pdb_id}: {', '.join(sorted(missing))}")
+
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    prefix = pdb_id
 
-    # Reference contact table and CDR annotation at the conventional 5 Å cutoff.
-    contacts = analyze_interface(model, ["A", "B"], "C", 5.0)
-    light_map = number_antibody_chain(
-        model["A"], "A", scheme="imgt", cdr_definition="imgt"
-    )
-    heavy_map = number_antibody_chain(
-        model["B"], "B", scheme="imgt", cdr_definition="imgt"
-    )
-    mapping = pd.concat([light_map, heavy_map], ignore_index=True)
+    contacts = analyze_interface(model, antibody_chains, antigen_chain, 5.0)
+    mappings = [
+        number_antibody_chain(model[chain_id], chain_id, scheme="imgt", cdr_definition="imgt")
+        for chain_id in antibody_chains
+    ]
+    mapping = pd.concat(mappings, ignore_index=True)
     annotated = annotate_contacts_with_cdr(contacts, mapping)
     cdr_summary = summarize_cdr_contribution(annotated)
 
-    contacts.to_csv(out / "1N8Z_contacts_5A.csv", index=False)
-    mapping.to_csv(out / "1N8Z_imgt_mapping.csv", index=False)
-    annotated.to_csv(out / "1N8Z_contacts_with_cdr.csv", index=False)
-    cdr_summary.to_csv(out / "1N8Z_cdr_summary.csv", index=False)
+    contacts.to_csv(out / f"{prefix}_contacts_5A.csv", index=False)
+    mapping.to_csv(out / f"{prefix}_imgt_mapping.csv", index=False)
+    annotated.to_csv(out / f"{prefix}_contacts_with_cdr.csv", index=False)
+    cdr_summary.to_csv(out / f"{prefix}_cdr_summary.csv", index=False)
 
-    # Sensitivity to the selected heavy-atom distance cutoff.
     cutoff_rows = []
     for cutoff in sorted(args.cutoffs):
-        cutoff_contacts = analyze_interface(model, ["A", "B"], "C", cutoff)
+        cutoff_contacts = analyze_interface(model, antibody_chains, antigen_chain, cutoff)
         metrics = summarize_interface(cutoff_contacts)
         cutoff_rows.append({"cutoff_A": cutoff, **metrics})
         if abs(cutoff - 5.0) > 1e-9:
             label = str(cutoff).replace(".", "p")
-            cutoff_contacts.to_csv(
-                out / f"1N8Z_contacts_{label}A.csv", index=False
-            )
-    cutoff_df = pd.DataFrame(cutoff_rows)
-    cutoff_df.to_csv(out / "1N8Z_cutoff_sensitivity.csv", index=False)
+            cutoff_contacts.to_csv(out / f"{prefix}_contacts_{label}A.csv", index=False)
+    pd.DataFrame(cutoff_rows).to_csv(out / f"{prefix}_cutoff_sensitivity.csv", index=False)
 
-    # BSA convergence with increasing Shrake-Rupley surface sampling.
     bsa_by_points = {}
     for points in sorted(args.bsa_points):
         bsa_by_points[str(points)] = calculate_buried_surface_area(
-            model, ["A", "B"], "C", n_points=points
+            model, antibody_chains, antigen_chain, n_points=points
         )
     bsa_rows = []
     bsa_relative_changes = {}
@@ -102,30 +99,30 @@ def main():
         if previous_bsa is not None and previous_bsa != 0:
             relative_change = abs(current_bsa - previous_bsa) / abs(previous_bsa) * 100
         bsa_relative_changes[points] = relative_change
-        bsa_rows.append({
-            "n_points": int(points),
-            **values,
-            "change_vs_previous_percent": relative_change,
-        })
+        bsa_rows.append({"n_points": int(points), **values,
+                         "change_vs_previous_percent": relative_change})
         previous_bsa = current_bsa
-    bsa_df = pd.DataFrame(bsa_rows)
-    bsa_df.to_csv(out / "1N8Z_bsa_convergence.csv", index=False)
+    pd.DataFrame(bsa_rows).to_csv(out / f"{prefix}_bsa_convergence.csv", index=False)
 
     summary = {
-        "pdb_id": "1N8Z",
+        "pdb_id": pdb_id,
+        "antibody_chains": antibody_chains,
+        "antigen_chain": antigen_chain,
         "reference_cutoff_A": 5.0,
         "geometric_summary": summarize_interface(contacts),
         "cutoff_sensitivity": cutoff_rows,
-        "bsa_default": bsa_by_points[str(100)] if "100" in bsa_by_points else None,
+        "bsa_default": bsa_by_points.get("100"),
         "bsa_convergence": bsa_by_points,
         "bsa_relative_change_vs_previous_percent": bsa_relative_changes,
         "cdr_definition": "IMGT",
         "numbering_scheme": "IMGT",
         "cdr_summary": cdr_summary.to_dict(orient="records"),
-        "numbered_light_chain_type": str(light_map["chain_type"].iloc[0]),
-        "numbered_heavy_chain_type": str(heavy_map["chain_type"].iloc[0]),
+        "numbered_chain_types": {
+            str(frame["antibody_chain"].iloc[0]): str(frame["chain_type"].iloc[0])
+            for frame in mappings
+        },
     }
-    (out / "1N8Z_summary.json").write_text(json.dumps(summary, indent=2))
+    (out / f"{prefix}_summary.json").write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary, indent=2))
 
 

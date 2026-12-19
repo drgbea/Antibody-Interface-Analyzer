@@ -143,12 +143,28 @@ def summarize_cdr_contribution(annotated_contacts: pd.DataFrame) -> pd.DataFrame
     """Count unique antibody residues and residue-pair contacts per region."""
     if annotated_contacts.empty:
         return pd.DataFrame(columns=["region", "unique_antibody_residues", "residue_pair_contacts"])
-    return (
+    required = {"region", "antibody_chain", "antibody_residue"}
+    if not required.issubset(annotated_contacts.columns):
+        raise ValueError(f"Annotated contacts must contain columns: {sorted(required)}")
+
+    # Residue labels are only unique within a chain: e.g. TYR 30 in the
+    # light chain is not the same residue as TYR 30 in the heavy chain.
+    pair_counts = (
         annotated_contacts.groupby("region")
-        .agg(
-            unique_antibody_residues=("antibody_residue", "nunique"),
-            residue_pair_contacts=("antibody_residue", "size"),
-        )
+        .size()
+        .rename("residue_pair_contacts")
+    )
+    residue_counts = (
+        annotated_contacts[["region", "antibody_chain", "antibody_residue"]]
+        .drop_duplicates()
+        .groupby("region")
+        .size()
+        .rename("unique_antibody_residues")
+    )
+    return (
+        pd.concat([residue_counts, pair_counts], axis=1)
+        .fillna(0)
+        .astype(int)
         .reset_index()
         .sort_values("region")
         .reset_index(drop=True)

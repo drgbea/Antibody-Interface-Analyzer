@@ -193,7 +193,44 @@ A published structural and molecular-dynamics study of adalimumab bound to TNFα
 
 This published residue list provides a **qualitative literature cross-check** for the regions highlighted by this project (including H2, H3, L1, L2 and L3). It is not a direct numerical validation of the software output: the study's residue-selection and interaction criteria are not demonstrated to be identical to this project's 5.0 Å heavy-atom contact definition and IMGT mapping. Residue numbering conventions and construct/coordinate mapping must also be reconciled before a residue-by-residue comparison. Therefore, agreement at the CDR-region level should be interpreted as consistency, not proof of correctness.
 
-A stronger independent benchmark remains planned: run the same PDB chain selections through a dedicated antibody–antigen interface resource such as AppA, and compare residue identities after harmonizing chain IDs, residue numbering, and contact definitions. AppA defines interface residues using changes in solvent accessibility together with spatial proximity, so its output is expected to differ from a distance-only contact list. Arpeggio is another suitable reference for atom-level interaction typing because it considers atom types and geometrical criteria beyond a simple distance screen.
+### Independent Arpeggio benchmark (completed)
+
+The two deposited mmCIF structures were independently processed with PDBe Arpeggio 1.4.4. The comparison was restricted to direct protein–protein contacts between antibody chains A/B and antigen chain C for 1N8Z, and antibody chains L/H and antigen chain A for 3WD5. Water-mediated contacts and non-protein atoms were excluded. Applying the same 5.0 Å atom-distance threshold gave:
+
+| PDB | Project residue pairs | Arpeggio residue pairs | Arpeggio atom pairs | Exact residue-pair set match |
+|---|---:|---:|---:|---|
+| 1N8Z | 47 | 47 | 403 | Yes |
+| 3WD5 | 53 | 53 | 445 | Yes |
+
+For both structures, the full set of antibody–antigen residue pairs from the project exactly matched the set reconstructed from Arpeggio atom-level output at 5.0 Å. The unique atom-pair counts also matched the project's reported atom-pair counts. This is a strong independent cross-check of the geometric contact extraction and chain selection for these two structures.
+
+Arpeggio additionally assigns atom-level interaction labels (for example, hydrophobic, polar, ionic, aromatic, and hydrogen-bond categories) using its own atom typing and geometric rules. These labels are not expected to match the project's simpler distance-only candidate screens one-to-one. In particular, the project's hydrogen-bond candidates use donor–acceptor distance only and do not validate donor–hydrogen–acceptor angles. The Arpeggio comparison therefore validates the geometric contact sets, not the project's chemical classifications, CDR annotation, BSA calculation, or biological interpretation.
+
+The reproducible comparison utility is `scripts/compare_arpeggio_benchmark.py`. After downloading and extracting the two Arpeggio workflow artifacts and the standard case-study artifact, arrange the files as follows:
+
+```
+benchmark/
+  project/
+    1N8Z/1N8Z_contacts_5A.csv
+    3WD5/3WD5_contacts_5A.csv
+  arpeggio/
+    1N8Z/1N8Z.json
+    3WD5/3WD5.json
+```
+
+Then run:
+
+```bash
+python scripts/compare_arpeggio_benchmark.py \
+  --project-root benchmark/project \
+  --arpeggio-root benchmark/arpeggio \
+  --output benchmark/arpeggio_comparison.json
+```
+
+The GitHub Actions run and its downloadable outputs are available at:
+https://github.com/drgbea/Antibody-Interface-Analyzer/actions/runs/50630538906
+
+A further comparison with AppA remains planned. AppA uses solvent-accessibility changes together with spatial proximity to define interface residues, so its output is not expected to be identical to a distance-only contact list.
 
 **References**
 

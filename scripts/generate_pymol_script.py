@@ -8,7 +8,7 @@ import pandas as pd
 
 def pymol_resi(label: str) -> str:
     """Convert labels such as 'ASP 28A' to PyMOL residue identifiers."""
-    match = re.fullmatch(r"[A-Z]{3}\s+(-?\\d+)([A-Za-z]?)", str(label).strip())
+    match = re.fullmatch(r"[A-Z]{3}\s+(-?\d+)([A-Za-z]?)", str(label).strip())
     if not match:
         raise ValueError(f"Unrecognized PDB residue label: {label!r}")
     return match.group(1) + match.group(2)

@@ -19,7 +19,7 @@ A Python/Streamlit tool for descriptive structural analysis of antibody–antige
 git clone https://github.com/drgbea/Antibody-Interface-Analyzer.git
 cd Antibody-Interface-Analyzer
 python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
+source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 pip install -r requirements.txt
 ```
 
@@ -40,9 +40,9 @@ pytest -q
 After running the case-study analysis, generate a PyMOL command script:
 
 ```bash
-PYTHONPATH=. python scripts/generate_pymol_script.py \
-  --pdb 1N8Z.pdb \
-  --mapping results/automated/1N8Z_imgt_mapping.csv \
+PYTHONPATH=. python scripts/generate_pymol_script.py \\
+  --pdb 1N8Z.pdb \\
+  --mapping results/automated/1N8Z_imgt_mapping.csv \\
   --contacts results/automated/1N8Z_contacts_with_cdr.csv
 ```
 
@@ -138,9 +138,13 @@ These descriptors help inspect interface composition, but they must not be inter
 ## Comparing the two case studies
 
 After the individual analyses, `scripts/compare_case_studies.py` creates:
+
 - `antibody_interface_comparison.csv/json`: geometric contacts, protein-only interface BSA, and candidate chemical-interaction counts for each complex.
 - `cdr_contact_comparison.csv`: residue-pair contacts and unique antibody residues by IMGT region.
 - `cdr_chemical_interaction_comparison.csv`: candidate chemical interactions attributed to IMGT CDR/framework regions.
+- `residue_contribution_comparison.csv`: per-residue counts of distinct antigen partners, residue-pair contacts, atom pairs, minimum distance, and candidate chemical interactions.
+
+The residue-level table is ordered by observed geometric contribution (number of distinct antigen partners, residue-pair contacts, atom pairs, then minimum distance). It is an exploratory prioritization aid, **not an energetic hotspot prediction**. A residue with many contacts is not necessarily a major contributor to binding free energy; solvent effects, desolvation, conformational entropy, side-chain rearrangement, and structural context are not captured.
 
 The comparison is descriptive. Trastuzumab–HER2 and adalimumab–TNFα involve different antigens, epitopes, constructs, structures, and crystallographic contexts. Their raw contact or interaction counts cannot be used to rank antibody quality or affinity.
 

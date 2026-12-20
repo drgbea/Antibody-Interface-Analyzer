@@ -148,11 +148,24 @@ if st.button("Analyze interface", type="primary"):
                     use_container_width=True, hide_index=True,
                 )
                 st.subheader("Residue-level interface contribution")
-                chemical_annotated = annotate_interactions_with_cdr(interactions, residue_mapping) if not interactions.empty else None
-                residue_summary = summarize_residue_contributions(contacts_to_show, chemical_annotated)
-                st.caption("Exploratory geometric ranking; not an energetic hotspot score or affinity prediction.")
+                chemical_annotated = (
+                    annotate_interactions_with_cdr(interactions, residue_mapping)
+                    if not interactions.empty else None
+                )
+                residue_summary = summarize_residue_contributions(
+                    contacts_to_show, chemical_annotated
+                )
+                st.caption(
+                    "Exploratory geometric ranking; not an energetic hotspot score "
+                    "or affinity prediction."
+                )
                 st.dataframe(residue_summary, use_container_width=True, hide_index=True)
-                st.download_button("Download residue-level contribution CSV", residue_summary.to_csv(index=False).encode("utf-8"), file_name="residue_contributions.csv", mime="text/csv")
+                st.download_button(
+                    "Download residue-level contribution CSV",
+                    residue_summary.to_csv(index=False).encode("utf-8"),
+                    file_name=f"{source_name.rsplit('.', 1)[0]}_residue_contributions.csv",
+                    mime="text/csv",
+                )
                 if not interactions.empty:
                     chemical_by_cdr = summarize_chemical_interactions_by_region(
                         annotate_interactions_with_cdr(interactions, residue_mapping)

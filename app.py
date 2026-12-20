@@ -8,6 +8,7 @@ import streamlit as st
 from Bio.PDB import PDBParser
 
 from src.contacts import analyze_interface, summarize_interface
+from src.contributions import summarize_residue_contributions
 from src.bsa import calculate_buried_surface_area
 from src.interactions import (
     analyze_chemical_interactions, summarize_chemical_interactions,
@@ -90,6 +91,7 @@ if st.button("Analyze interface", type="primary"):
         m3.metric("Antigen residues involved", summary["antigen_residue_count"])
         st.caption("A contact is a geometric observation, not evidence of favorable binding or high affinity.")
 
+        interactions = pd.DataFrame()
         st.subheader("Candidate chemical interactions")
         try:
             interactions = analyze_chemical_interactions(model, [light, heavy], antigen)
@@ -145,6 +147,12 @@ if st.button("Analyze interface", type="primary"):
                     summarize_cdr_contribution(contacts_to_show),
                     use_container_width=True, hide_index=True,
                 )
+                st.subheader("Residue-level interface contribution")
+                chemical_annotated = annotate_interactions_with_cdr(interactions, residue_mapping) if not interactions.empty else None
+                residue_summary = summarize_residue_contributions(contacts_to_show, chemical_annotated)
+                st.caption("Exploratory geometric ranking; not an energetic hotspot score or affinity prediction.")
+                st.dataframe(residue_summary, use_container_width=True, hide_index=True)
+                st.download_button("Download residue-level contribution CSV", residue_summary.to_csv(index=False).encode("utf-8"), file_name="residue_contributions.csv", mime="text/csv")
                 if not interactions.empty:
                     chemical_by_cdr = summarize_chemical_interactions_by_region(
                         annotate_interactions_with_cdr(interactions, residue_mapping)

@@ -47,8 +47,11 @@ class PyMOLScriptTests(unittest.TestCase):
             self.assertIn("orient complex", script)
             self.assertIn("zoom interface_all", script)
             self.assertIn("show sticks, interface_all", script)
-            self.assertIn("cmd.png('results/3WD5_overview.png', 1800, 1400, 300, 1)", script)
-            self.assertIn("cmd.png('results/3WD5_interface_detail.png', 1800, 1400, 300, 1)", script)
+            self.assertIn("set cartoon_transparency, 0.60, complex", script)
+            self.assertIn("set stick_radius, 0.14", script)
+            self.assertIn("zoom interface_all, 8", script)
+            self.assertIn("cmd.png('results/3WD5_overview.png', 2200, 1600, 300, 1)", script)
+            self.assertIn("cmd.png('results/3WD5_interface_detail.png', 2200, 1600, 300, 1)", script)
             self.assertIn("cmd.save('results/3WD5_interface.pse')", script)
 
     def test_antigen_chain_mismatch_is_rejected(self):

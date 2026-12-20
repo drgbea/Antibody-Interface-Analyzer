@@ -1,0 +1,54 @@
+import csv
+import json
+
+from scripts.compare_arpeggio_benchmark import load_arpeggio, load_project_pairs
+
+
+def test_load_project_pairs_reads_residue_pairs(tmp_path):
+    path = tmp_path / "contacts.csv"
+    with path.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=[
+            "antibody_chain", "antibody_residue",
+            "antigen_chain", "antigen_residue",
+        ])
+        writer.writeheader()
+        writer.writerow({
+            "antibody_chain": "H", "antibody_residue": "TYR 101",
+            "antigen_chain": "A", "antigen_residue": "ASP 10",
+        })
+    assert load_project_pairs(path) == {("H", 101, "A", 10)}
+
+
+def test_load_arpeggio_filters_nonprotein_wrong_chains_and_cutoff(tmp_path):
+    path = tmp_path / "contacts.json"
+    def atom(chain, residue, component="P", atom="CA"):
+        return {
+            "auth_asym_id": chain,
+            "auth_seq_id": residue,
+            "label_comp_type": component,
+            "label_comp_id": "ALA",
+            "auth_atom_id": atom,
+        }
+
+    records = [
+        {"bgn": atom("H", 10), "end": atom("A", 20), "distance": 4.2,
+         "contact": ["proximal"]},
+        {"bgn": atom("A", 20), "end": atom("H", 10), "distance": 4.9,
+         "contact": ["polar"]},
+        {"bgn": atom("H", 11), "end": atom("A", 21, component="NON"), "distance": 2.0,
+         "contact": ["proximal"]},
+        {"bgn": atom("H", 12), "end": atom("A", 22), "distance": 5.1,
+         "contact": ["proximal"]},
+        {"bgn": atom("X", 13), "end": atom("A", 23), "distance": 2.0,
+         "contact": ["proximal"]},
+    ]
+    path.write_text(json.dumps(records))
+
+    pairs, atom_pairs, categories, details = load_arpeggio(
+        path, {"H"}, "A", 5.0
+    )
+    assert pairs == {("H", 10, "A", 20)}
+    assert len(atom_pairs) == 2
+    assert categories == {"proximal": 1, "polar": 1}
+    assert details["antibody_residues"] == 1
+    assert details["antigen_residues"] == 1

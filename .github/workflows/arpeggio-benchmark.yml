@@ -36,8 +36,8 @@ jobs:
           curl -L --fail https://files.rcsb.org/download/${{ matrix.pdb_id }}.cif -o benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif
       - name: Run Arpeggio on antibody selection
         run: |
-          read -r CHAIN1 CHAIN2 <<< "${{ matrix.antibody_chains }}"
-          pdbe-arpeggio -m -s "/${CHAIN1}/" "/${CHAIN2}/" -o benchmark/${{ matrix.pdb_id }}/arpeggio benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif
+          # Run on the full structure, then filter antibody–antigen pairs by author chain IDs in the JSON output.
+          pdbe-arpeggio -m -o benchmark/${{ matrix.pdb_id }}/arpeggio benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif
           test -s benchmark/${{ matrix.pdb_id }}/arpeggio/${{ matrix.pdb_id }}.json
       - name: Upload Arpeggio outputs
         uses: actions/upload-artifact@v4

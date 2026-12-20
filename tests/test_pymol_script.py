@@ -47,9 +47,9 @@ class PyMOLScriptTests(unittest.TestCase):
             self.assertIn("orient complex", script)
             self.assertIn("zoom interface_all", script)
             self.assertIn("show sticks, interface_all", script)
-            self.assertIn('png "results/3WD5_overview.png"', script)
-            self.assertIn('png "results/3WD5_interface_detail.png"', script)
-            self.assertIn('save "results/3WD5_interface.pse"', script)
+            self.assertIn("cmd.png('results/3WD5_overview.png', 1800, 1400, 300, 1)", script)
+            self.assertIn("cmd.png('results/3WD5_interface_detail.png', 1800, 1400, 300, 1)", script)
+            self.assertIn("cmd.save('results/3WD5_interface.pse')", script)
 
     def test_antigen_chain_mismatch_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -182,3 +182,17 @@ The comparison is descriptive. Trastuzumab–HER2 and adalimumab–TNFα involve
 ## License
 
 MIT
+
+
+## External literature cross-check: adalimumab–TNFα (3WD5)
+
+A published structural and molecular-dynamics study of adalimumab bound to TNFα reports interface-associated residues for the crystallographic complex 3WD5. Its Table 3 identifies residues in HCDR2 (Thr52 and His57), HCDR3 (Tyr101, Ser103 and Ala105), LCDR1 (Gln27, Arg30, Asn31 and Tyr32), LCDR2 (Ala50 and Thr53), and LCDR3 (Tyr91, Asn92 and Arg93); it reports no HCDR1 residues in that table. The study also marks selected hydrogen-bond-associated residues.
+
+This published residue list provides a **qualitative literature cross-check** for the regions highlighted by this project (including H2, H3, L1, L2 and L3). It is not a direct numerical validation of the software output: the study's residue-selection and interaction criteria are not demonstrated to be identical to this project's 5.0 Å heavy-atom contact definition and IMGT mapping. Residue numbering conventions and construct/coordinate mapping must also be reconciled before a residue-by-residue comparison. Therefore, agreement at the CDR-region level should be interpreted as consistency, not proof of correctness.
+
+A stronger independent benchmark remains planned: run the same PDB chain selections through a dedicated antibody–antigen interface resource such as AppA, and compare residue identities after harmonizing chain IDs, residue numbering, and contact definitions. AppA defines interface residues using changes in solvent accessibility together with spatial proximity, so its output is expected to differ from a distance-only contact list. Arpeggio is another suitable reference for atom-level interaction typing because it considers atom types and geometrical criteria beyond a simple distance screen.
+
+**References**
+
+- Anti-TNF Alpha Antibody Humira with pH-dependent Binding Characteristics: a constant-pH Molecular Dynamics, Gaussian Accelerated Molecular Dynamics, and In Vitro Study. *Biomolecules* (2021), Table 3. https://doi.org/10.3390/biom11020334
+- AppA: a web server for analysis, comparison, and visualization of contact residues and interfacial waters of antibody–antigen structures and models. *Nucleic Acids Research* (2019). https://doi.org/10.1093/nar/gkz414 

@@ -42,11 +42,14 @@ After running the case-study analysis, generate a PyMOL command script:
 ```bash
 PYTHONPATH=. python scripts/generate_pymol_script.py \\
   --pdb 1N8Z.pdb \\
-  --mapping results/automated/1N8Z_imgt_mapping.csv \\
-  --contacts results/automated/1N8Z_contacts_with_cdr.csv
+  --mapping results/automated/1N8Z/1N8Z_imgt_mapping.csv \\
+  --contacts results/automated/1N8Z/1N8Z_contacts_with_cdr.csv \\
+  --output results/automated/1N8Z/1N8Z_interface.pml \\
+  --output-prefix results/automated/1N8Z/1N8Z \\
+  --antigen-chain C
 ```
 
-Open `results/automated/1N8Z_interface.pml` in PyMOL (or run `@results/automated/1N8Z_interface.pml` in the PyMOL command line). The script colors the six IMGT CDRs separately, distinguishes the antibody chains and HER2, highlights interface residues, and saves a PNG image and a PyMOL session. PyMOL itself is not a Python dependency of the analysis pipeline; the generated command script is included in the CI artifact.
+Open `results/automated/1N8Z_interface.pml` in PyMOL (or run `@results/automated/1N8Z_interface.pml` in the PyMOL command line). The script creates two PNG views: a complete-complex overview (`*_overview.png`) and an interface close-up (`*_interface_detail.png`), plus an editable PyMOL session (`*_interface.pse`). It colors the six IMGT CDRs separately, distinguishes antibody chains and antigen, and highlights interface residues. PyMOL itself is not a Python dependency of the analysis pipeline; the generated command script is included in the CI artifact.
 
 ## BSA method and convention
 

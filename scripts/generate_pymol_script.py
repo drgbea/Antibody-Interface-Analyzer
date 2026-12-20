@@ -8,7 +8,7 @@ import pandas as pd
 
 def pymol_resi(label: str) -> str:
     """Convert labels such as 'ASP 28A' to PyMOL residue identifiers."""
-    match = re.fullmatch(r"[A-Z]{3}\\s+(-?\\d+)([A-Za-z]?)", str(label).strip())
+    match = re.fullmatch(r"[A-Z]{3}\s+(-?\\d+)([A-Za-z]?)", str(label).strip())
     if not match:
         raise ValueError(f"Unrecognized PDB residue label: {label!r}")
     return match.group(1) + match.group(2)
@@ -19,7 +19,7 @@ def selection(chain: str, labels) -> str:
     if not re.fullmatch(r"[A-Za-z0-9]", str(chain)):
         raise ValueError(f"Unsupported PDB chain identifier: {chain!r}")
     identifiers = {pymol_resi(label) for label in labels}
-    identifiers = sorted(identifiers, key=lambda x: (int(re.match(r"-?\\d+", x).group()), x))
+    identifiers = sorted(identifiers, key=lambda x: (int(re.match(r"-?\d+", x).group()), x))
     return f"chain {chain} and resi " + "+".join(identifiers) if identifiers else "none"
 
 
@@ -118,7 +118,7 @@ def build_pymol_script(pdb_path: str, mapping_csv: str, contacts_csv: str,
         f"png {_pymol_quote(prefix + '_interface_detail.png')}, 1800, 1400, 300, ray=1",
         f"save {_pymol_quote(prefix + '_interface.pse')}",
     ])
-    return "\\n".join(lines) + "\\n"
+    return "\n".join(lines) + "\n"
 
 
 def main():

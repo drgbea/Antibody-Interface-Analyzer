@@ -1,25 +1,30 @@
 #!/usr/bin/env python3
-"""Compare project residue contacts with independent Arpeggio atom contacts.
-
-Arpeggio JSON must be generated on the same mmCIF structure used by the
-project analysis. Only direct protein-protein contacts between the configured
-antibody and antigen author chain IDs are retained.
-"""
+"""Compare project residue contacts with independent Arpeggio atom contacts."""
 from __future__ import annotations
 
 import argparse
 import csv
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
 
-def residue_number(value: str) -> int:
-    """Extract the author residue number from values such as 'GLY 103'."""
-    return int(value.strip().split()[-1])
+def residue_identifier(value: str) -> tuple[str, int, str]:
+    """Parse labels such as 'GLY 103' and 'GLY 103A'."""
+    match = re.fullmatch(r"([A-Za-z0-9]{3})\s+(-?\d+)([A-Za-z]?)", value.strip())
+    if not match:
+        raise ValueError(f"Unrecognized residue label: {value!r}")
+    name, number, insertion_code = match.groups()
+    return name.upper(), int(number), insertion_code.upper()
 
 
-def load_project_pairs(path: Path) -> set[tuple[str, int, str, int]]:
+def normalize_insertion_code(value: str | None) -> str:
+    """Normalize mmCIF null insertion-code markers."""
+    return "" if value in (None, "", ".", "?", " ") else str(value).strip().upper()
+
+
+def load_project_pairs(path: Path) -> set[tuple]:
     with path.open(newline="") as handle:
         rows = csv.DictReader(handle)
         required = {
@@ -32,9 +37,9 @@ def load_project_pairs(path: Path) -> set[tuple[str, int, str, int]]:
         return {
             (
                 row["antibody_chain"].strip(),
-                residue_number(row["antibody_residue"]),
+                *residue_identifier(row["antibody_residue"]),
                 row["antigen_chain"].strip(),
-                residue_number(row["antigen_residue"]),
+                *residue_identifier(row["antigen_residue"]),
             )
             for row in rows
         }
@@ -68,15 +73,15 @@ def load_arpeggio(
 
         antibody_residue = (
             antibody["auth_asym_id"],
+            antibody["label_comp_id"].upper(),
             int(antibody["auth_seq_id"]),
-            antibody.get("pdbx_PDB_ins_code", " "),
-            antibody["label_comp_id"],
+            normalize_insertion_code(antibody.get("pdbx_PDB_ins_code")),
         )
         antigen_residue = (
             antigen["auth_asym_id"],
+            antigen["label_comp_id"].upper(),
             int(antigen["auth_seq_id"]),
-            antigen.get("pdbx_PDB_ins_code", " "),
-            antigen["label_comp_id"],
+            normalize_insertion_code(antigen.get("pdbx_PDB_ins_code")),
         )
         residue_pair = (antibody_residue, antigen_residue)
         residue_pairs.add(residue_pair)
@@ -89,8 +94,7 @@ def load_arpeggio(
             category_residue_pairs[category].add(residue_pair)
 
     compact_pairs = {
-        (ab[0], ab[1], ag[0], ag[1])
-        for ab, ag in residue_pairs
+        (*ab, *ag) for ab, ag in residue_pairs
     }
     details = {
         "antibody_residues": len({pair[0] for pair in residue_pairs}),
@@ -113,12 +117,12 @@ def compare_case(
     cutoff: float,
 ) -> dict:
     project_pairs = load_project_pairs(project_csv)
-    arpeggio_pairs, arpeggio_atoms, categories, details = load_arpeggio(
+    arpeggio_pairs, arpeggio_atoms, _categories, details = load_arpeggio(
         arpeggio_json, antibody_chains, antigen_chain, cutoff
     )
     only_project = sorted(project_pairs - arpeggio_pairs)
     only_arpeggio = sorted(arpeggio_pairs - project_pairs)
-    result = {
+    return {
         "pdb_id": pdb_id,
         "cutoff_A": cutoff,
         "project_residue_pairs": len(project_pairs),
@@ -129,7 +133,6 @@ def compare_case(
         "arpeggio_unique_atom_pairs": len(arpeggio_atoms),
         **details,
     }
-    return result
 
 
 def main() -> None:

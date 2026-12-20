@@ -113,6 +113,28 @@ The BSA estimate changes by about 0.25% between 300 and 500 points per atom, sug
 
 These are descriptive geometric and surface-area measurements, not energetic measurements or evidence of binding affinity. The BSA excludes glycans and other non-protein entities. The CDR assignments are produced by AbNumber/ANARCII using IMGT numbering and IMGT CDR definitions; they remain dependent on the selected numbering convention and the correctness of mapping the sequence to the coordinate residues.
 
+## Case study: adalimumab–TNFα (PDB 3WD5)
+
+The automated case study uses author chain IDs L and H for the antibody light and heavy chains, respectively, and chain A for TNFα.
+
+At a 5.0 Å heavy-atom distance cutoff, the successful automated run reported:
+
+- 53 residue-pair contacts involving 23 antibody residues and 18 antigen residues.
+- 445 atom pairs within the cutoff.
+- Antibody-chain split: 34 residue-pair contacts for chain L and 19 for chain H.
+- Protein-only interface BSA: 785.86 Å² (half the total buried area; Shrake–Rupley, 1.4 Å probe, 100 points per atom).
+
+The cutoff sensitivity analysis reported 34, 53, and 87 residue-pair contacts at 4.0, 5.0, and 6.0 Å, respectively. The BSA estimates were 785.86, 789.09, and 787.76 Å² at 100, 300, and 500 surface points per atom. The change between 300 and 500 points was about 0.17%, indicating numerical stabilization for this structure and these settings, not biological validation.
+
+## Cross-case descriptive summary
+
+| PDB | Antibody–antigen | Residue-pair contacts (5 Å) | Antibody residues | Antigen residues | Atom pairs (5 Å) | Protein-only interface BSA (Å²) |
+|---|---|---:|---:|---:|---:|---:|
+| 1N8Z | Trastuzumab–HER2 | 47 | 21 | 19 | 403 | 728.29 |
+| 3WD5 | Adalimumab–TNFα | 53 | 23 | 18 | 445 | 785.86 |
+
+These values describe two different complexes and must not be interpreted as a comparison of antibody affinity, quality, or therapeutic performance. The antigens, epitopes, constructs, structures, and crystallographic contexts differ.
+
 ## Validation status
 
 The GitHub Actions workflow installs the project dependencies, runs the unit-test suite, executes the automated 1N8Z and 3WD5 case studies, and uploads generated CSV, JSON, and PyMOL-script outputs as workflow artifacts. The status of the latest run is available in the repository's Actions tab.

@@ -108,6 +108,51 @@ def _aggregate_pair(kind, ab_chain, ab_res, ag_chain, ag_res,
     }
 
 
+
+def _aggregate_bidirectional_pair(kind, ab_chain, ab_res, ag_chain, ag_res,
+                                  ab_atoms, ag_atoms, cutoff,
+                                  predicate_donor, predicate_acceptor,
+                                  evidence_forward, evidence_reverse):
+    """Aggregate both donor/acceptor orientations without double-counting atom pairs."""
+    donor_ab = [a for a in ab_atoms if predicate_donor(ab_res, a)]
+    acceptor_ab = [a for a in ab_atoms if predicate_acceptor(ab_res, a)]
+    donor_ag = [a for a in ag_atoms if predicate_donor(ag_res, a)]
+    acceptor_ag = [a for a in ag_atoms if predicate_acceptor(ag_res, a)]
+
+    # Store atom-pair identities so a pair qualifying in both orientations
+    # (e.g. two hydroxyl oxygens) is counted only once.
+    qualifying = {}
+    orientations = set()
+    for donors, acceptors, orientation, donor_res, acceptor_res in (
+        (donor_ab, acceptor_ag, "forward", ab_res, ag_res),
+        (donor_ag, acceptor_ab, "reverse", ag_res, ab_res),
+    ):
+        for donor in donors:
+            for acceptor in acceptors:
+                distance = float(np.linalg.norm(donor.coord - acceptor.coord))
+                if distance <= cutoff:
+                    key = tuple(sorted((id(donor), id(acceptor))))
+                    qualifying[key] = min(distance, qualifying.get(key, float("inf")))
+                    orientations.add(orientation)
+
+    if not qualifying:
+        return None
+    evidence = []
+    if "forward" in orientations:
+        evidence.append(evidence_forward)
+    if "reverse" in orientations:
+        evidence.append(evidence_reverse)
+    return {
+        "interaction_type": kind,
+        "antibody_chain": ab_chain,
+        "antibody_residue": residue_label(ab_res),
+        "antigen_chain": ag_chain,
+        "antigen_residue": residue_label(ag_res),
+        "minimum_distance_A": round(min(qualifying.values()), 3),
+        "atom_pairs_within_cutoff": len(qualifying),
+        "geometry_evidence": "; ".join(evidence),
+    }
+
 def analyze_chemical_interactions(model, antibody_chains: list[str],
                                   antigen_chain: str) -> pd.DataFrame:
     """Identify candidate H-bonds, salt bridges and hydrophobic contacts.
@@ -137,40 +182,23 @@ def analyze_chemical_interactions(model, antibody_chains: list[str],
             for ag_res, ag_atoms in antigen_residues:
                 # A D-A distance is only a screening criterion. Without
                 # explicit hydrogen coordinates, angular geometry is unknown.
-                hbond = _aggregate_pair(
+                hbond = _aggregate_bidirectional_pair(
                     "hydrogen_bond_candidate", chain_id, ab_res,
                     antigen_chain, ag_res, ab_atoms, ag_atoms, 3.5,
                     _is_hbond_donor, _is_hbond_acceptor,
-                    "donor_acceptor_distance_only; no hydrogen-angle validation",
+                    "donor on antibody; donor_acceptor_distance_only; no hydrogen-angle validation",
+                    "donor on antigen; donor_acceptor_distance_only; no hydrogen-angle validation",
                 )
-                # Check the reverse donor/acceptor orientation as well.
-                if hbond is None:
-                    hbond = _aggregate_pair(
-                        "hydrogen_bond_candidate", chain_id, ab_res,
-                        antigen_chain, ag_res, ag_atoms, ab_atoms, 3.5,
-                        lambda _res, atom: _is_hbond_donor(ag_res, atom),
-                        lambda _res, atom: _is_hbond_acceptor(ab_res, atom),
-                        "donor_acceptor_distance_only; no hydrogen-angle validation",
-                    )
-                    if hbond:
-                        hbond["geometry_evidence"] += "; donor on antigen"
                 if hbond:
                     rows.append(hbond)
 
-                salt = _aggregate_pair(
+                salt = _aggregate_bidirectional_pair(
                     "salt_bridge_candidate", chain_id, ab_res,
                     antigen_chain, ag_res, ab_atoms, ag_atoms, 4.0,
                     _is_basic_positive_atom, _is_acidic_acceptor,
-                    "basic_N_to_acidic_O_distance",
+                    "basic group on antibody; basic_N_to_acidic_O_distance",
+                    "basic group on antigen; acidic_O_to_basic_N_distance",
                 )
-                if salt is None:
-                    salt = _aggregate_pair(
-                        "salt_bridge_candidate", chain_id, ab_res,
-                        antigen_chain, ag_res, ag_atoms, ab_atoms, 4.0,
-                        lambda _res, atom: _is_acidic_acceptor(ab_res, atom),
-                        lambda _res, atom: _is_basic_positive_atom(ag_res, atom),
-                        "acidic_O_to_basic_N_distance; basic group on antigen",
-                    )
                 if salt:
                     rows.append(salt)
 

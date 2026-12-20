@@ -198,4 +198,4 @@ A stronger independent benchmark remains planned: run the same PDB chain selecti
 **References**
 
 - Anti-TNF Alpha Antibody Humira with pH-dependent Binding Characteristics: a constant-pH Molecular Dynamics, Gaussian Accelerated Molecular Dynamics, and In Vitro Study. *Biomolecules* (2021), Table 3. https://doi.org/10.3390/biom11020334
-- AppA: a web server for analysis, comparison, and visualization of contact residues and interfacial waters of antibody–antigen structures and models. *Nucleic Acids Research* (2019). https://doi.org/10.1093/nar/gkz414 
+- AppA: a web server for analysis, comparison, and visualization of contact residues and interfacial waters of antibody–antigen structures and models. *Nucleic Acids Research* (2019). https://doi.org/10.1093/nar/gkz358 

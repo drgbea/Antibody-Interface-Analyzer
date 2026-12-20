@@ -97,7 +97,7 @@ if st.button("Analyze interface", type="primary"):
             interactions = analyze_chemical_interactions(model, [light, heavy], antigen)
             interaction_summary = summarize_chemical_interactions(interactions)
             i1, i2, i3 = st.columns(3)
-            i1.metric("H-bond candidates", interaction_summary.get("hydrogen_bond_candidate", 0))
+            i1.metric("Distance-only H-bond candidates", interaction_summary.get("hydrogen_bond_candidate", 0))
             i2.metric("Salt-bridge candidates", interaction_summary.get("salt_bridge_candidate", 0))
             i3.metric("Hydrophobic contacts", interaction_summary.get("hydrophobic_contact", 0))
             st.caption(

@@ -29,16 +29,31 @@ def summarize_residue_contributions(contacts: pd.DataFrame,
         minimum_distance_A=("minimum_distance_A", "min"),
     ).reset_index()
 
+    # Keep a stable output schema even when a complex has no candidates
+    # of one or more interaction types.
+    interaction_types = [
+        "hydrogen_bond_candidate",
+        "salt_bridge_candidate",
+        "hydrophobic_contact",
+    ]
     if chemical is not None and not chemical.empty:
         counts = chemical.groupby(
             ["antibody_chain", "antibody_residue", "interaction_type"]
         ).size().unstack(fill_value=0)
+        counts = counts.reindex(columns=interaction_types, fill_value=0)
         counts.columns = [f"{c}_count" for c in counts.columns]
         result = result.merge(
             counts, on=["antibody_chain", "antibody_residue"], how="left"
         )
-        for column in counts.columns:
-            result[column] = result[column].fillna(0).astype(int)
+    else:
+        for interaction_type in interaction_types:
+            result[f"{interaction_type}_count"] = 0
+
+    for interaction_type in interaction_types:
+        column = f"{interaction_type}_count"
+        if column not in result.columns:
+            result[column] = 0
+        result[column] = result[column].fillna(0).astype(int)
 
     return result.sort_values(
         ["unique_antigen_partners", "residue_pair_contacts",

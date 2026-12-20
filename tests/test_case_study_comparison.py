@@ -1,6 +1,6 @@
 import pandas as pd
 
-from scripts.compare_case_studies import summarize_residue_contributions
+from src.contributions import summarize_residue_contributions
 
 
 def test_residue_contribution_summary_counts_unique_antigen_partners():

@@ -25,21 +25,22 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install Arpeggio
+      - name: Install Arpeggio and Open Babel bindings
         run: |
           python -m pip install --upgrade pip
-          pip install pdbe-arpeggio
+          pip install pdbe-arpeggio openbabel-wheel
+          python -c "from openbabel import openbabel; print('Open Babel bindings imported')"
       - name: Download mmCIF structure
         run: |
-          mkdir -p benchmark/\${{ matrix.pdb_id }}
-          curl -L --fail https://files.rcsb.org/download/\${{ matrix.pdb_id }}.cif -o benchmark/\${{ matrix.pdb_id }}/\${{ matrix.pdb_id }}.cif
+          mkdir -p benchmark/${{ matrix.pdb_id }}
+          curl -L --fail https://files.rcsb.org/download/${{ matrix.pdb_id }}.cif -o benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif
       - name: Run Arpeggio on antibody selection
         run: |
-          read -r CHAIN1 CHAIN2 <<< "\${{ matrix.antibody_chains }}"
-          pdbe-arpeggio -m -s "/\${CHAIN1}/" "/\${CHAIN2}/" -o benchmark/\${{ matrix.pdb_id }}/arpeggio benchmark/\${{ matrix.pdb_id }}/\${{ matrix.pdb_id }}.cif
-          test -s benchmark/\${{ matrix.pdb_id }}/arpeggio/\${{ matrix.pdb_id }}.json
+          read -r CHAIN1 CHAIN2 <<< "${{ matrix.antibody_chains }}"
+          pdbe-arpeggio -m -s "/${CHAIN1}/" "/${CHAIN2}/" -o benchmark/${{ matrix.pdb_id }}/arpeggio benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif
+          test -s benchmark/${{ matrix.pdb_id }}/arpeggio/${{ matrix.pdb_id }}.json
       - name: Upload Arpeggio outputs
         uses: actions/upload-artifact@v4
         with:
-          name: arpeggio-\${{ matrix.pdb_id }}
-          path: benchmark/\${{ matrix.pdb_id }}/
+          name: arpeggio-${{ matrix.pdb_id }}
+          path: benchmark/${{ matrix.pdb_id }}/

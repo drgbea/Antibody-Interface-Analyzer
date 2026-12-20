@@ -48,7 +48,8 @@ def test_load_arpeggio_filters_nonprotein_wrong_chains_and_cutoff(tmp_path):
         path, {"H"}, "A", 5.0
     )
     assert pairs == {("H", 10, "A", 20)}
-    assert len(atom_pairs) == 2
+    # The two records describe the same atom pair in opposite orientations.
+    assert len(atom_pairs) == 1
     assert categories == {"proximal": 1, "polar": 1}
     assert details["antibody_residues"] == 1
     assert details["antigen_residues"] == 1

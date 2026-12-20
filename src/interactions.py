@@ -67,11 +67,11 @@ def _is_acidic_acceptor(residue, atom):
 
 
 def _is_basic_positive_atom(residue, atom):
-    # Only side-chain groups commonly protonated at physiological pH.
+    # Arg and Lys side chains are treated as positively charged. Histidine is
+    # excluded because its charge depends strongly on local pH/environment.
     positive_atoms = {
         "ARG": {"NE", "NH1", "NH2"},
         "LYS": {"NZ"},
-        "HIS": {"ND1", "NE2"},
     }
     return _atom_name(atom) in positive_atoms.get(residue.resname, set())
 

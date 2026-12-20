@@ -36,6 +36,9 @@ def summarize_residue_contributions(contacts: pd.DataFrame,
         "salt_bridge_candidate",
         "hydrophobic_contact",
     ]
+    for column in ["hydrogen_bond_candidate_count", "salt_bridge_candidate_count", "hydrophobic_contact_count"]:
+        result[column] = 0
+
     if chemical is not None and not chemical.empty:
         counts = chemical.groupby(
             ["antibody_chain", "antibody_residue", "interaction_type"]

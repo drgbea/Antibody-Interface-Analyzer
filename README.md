@@ -126,12 +126,12 @@ The workflow also exports `*_chemical_interactions.csv` and includes counts in t
 | Descriptor | Atom selection | Distance cutoff | Interpretation |
 |---|---|---:|---|
 | Hydrogen-bond candidate | Common backbone/side-chain donor N or O to acceptor N or O | 3.5 Å | Distance-only donor–acceptor candidate |
-| Salt-bridge candidate | Arg/Lys side-chain N (and conditional His N) to Asp/Glu carboxylate O | 4.0 Å | Geometric proximity of oppositely charged groups |
+| Salt-bridge candidate | Arg/Lys side-chain N to Asp/Glu carboxylate O | 4.0 Å | Geometric proximity of oppositely charged groups |
 | Hydrophobic contact | Selected hydrophobic side-chain carbon atoms | 4.5 Å | Nonpolar side-chain proximity |
 
 **Important limitation:** the current hydrogen-bond screen does not validate donor–hydrogen–acceptor angles. Most deposited PDB structures do not contain explicit hydrogen atoms, so these rows are reported as *candidates*, not confirmed hydrogen bonds. Histidine protonation/tautomer state, side-chain protonation, alternate conformations, waters, glycans, and other non-protein entities are not modeled. Salt bridges and hydrophobic contacts are likewise distance-based classifications, not energies. Atom definitions are conservative and do not cover every possible interaction chemistry.
 
-Chemical interactions are also mapped to IMGT CDR/framework regions and exported in `*_chemical_interactions_with_cdr.csv` and `*_chemical_interactions_by_cdr.csv`. The salt-bridge screen intentionally excludes neutral polar donors such as Asn/Gln/Ser/Thr/Tyr; histidine remains protonation-dependent and is therefore only a geometric candidate.
+Chemical interactions are also mapped to IMGT CDR/framework regions and exported in `*_chemical_interactions_with_cdr.csv` and `*_chemical_interactions_by_cdr.csv`. The salt-bridge screen intentionally excludes neutral polar donors such as Asn/Gln/Ser/Thr/Tyr and excludes histidine because its protonation state is context-dependent.
 
 These descriptors help inspect interface composition, but they must not be interpreted as binding free energy, affinity, specificity, or evidence that a designed antibody will work experimentally.
 

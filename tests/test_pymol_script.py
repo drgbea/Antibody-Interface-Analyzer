@@ -44,8 +44,12 @@ class PyMOLScriptTests(unittest.TestCase):
             self.assertIn("color slate, chain C", script)
             self.assertIn("select cdr_h3_c, chain C and resi 103", script)
             self.assertIn("select interface_antigen_a, chain A and resi 560+593", script)
-            self.assertIn("show sticks, (interface_ab_b or interface_ab_c)", script)
-            self.assertIn("save results/3WD5_interface.pse", script)
+            self.assertIn("orient complex", script)
+            self.assertIn("zoom interface_all", script)
+            self.assertIn("show sticks, interface_all", script)
+            self.assertIn('png "results/3WD5_overview.png"', script)
+            self.assertIn('png "results/3WD5_interface_detail.png"', script)
+            self.assertIn('save "results/3WD5_interface.pse"', script)
 
     def test_antigen_chain_mismatch_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

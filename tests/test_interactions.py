@@ -73,6 +73,16 @@ class ChemicalInteractionTests(unittest.TestCase):
         result = analyze_chemical_interactions(model, ["H"], "A")
         self.assertTrue(result[result.interaction_type == "salt_bridge_candidate"].empty)
 
+    def test_histidine_sidechain_is_excluded_from_hbond_screen_without_tautomer_assignment(self):
+        model = make_model(
+            make_residue("HIS", 1, [("ND1", "N", [0, 0, 0])]),
+            make_residue("ASP", 2, [("OD1", "O", [3, 0, 0])]),
+        )
+        result = analyze_chemical_interactions(model, ["H"], "A")
+        self.assertTrue(
+            result[result.interaction_type == "hydrogen_bond_candidate"].empty
+        )
+
     def test_asparagine_donor_is_not_misclassified_as_salt_bridge(self):
         model = make_model(
             make_residue("ASN", 1, [("ND2", "N", [0, 0, 0])]),

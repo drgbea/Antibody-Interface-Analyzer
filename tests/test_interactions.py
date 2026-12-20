@@ -45,6 +45,31 @@ class ChemicalInteractionTests(unittest.TestCase):
         self.assertEqual(len(salt), 1)
         self.assertAlmostEqual(salt.iloc[0].minimum_distance_A, 3.0)
 
+    def test_bidirectional_hbond_screen_keeps_both_orientations(self):
+        # Both serine hydroxyls can act as donor/acceptor in this distance-only
+        # screen. The residue pair is one row and the shared atom pair is counted once.
+        model = make_model(
+            make_residue("SER", 1, [("OG", "O", [0, 0, 0]), ("N", "N", [20, 0, 0])]),
+            make_residue("SER", 2, [("OG", "O", [3, 0, 0]), ("N", "N", [20, 3, 0])]),
+        )
+        result = analyze_chemical_interactions(model, ["H"], "A")
+        hb = result[result.interaction_type == "hydrogen_bond_candidate"]
+        self.assertEqual(len(hb), 1)
+        self.assertEqual(hb.iloc[0].atom_pairs_within_cutoff, 1)
+        self.assertIn("donor on antibody", hb.iloc[0].geometry_evidence)
+        self.assertIn("donor on antigen", hb.iloc[0].geometry_evidence)
+
+    def test_bidirectional_salt_bridge_detects_antigen_basic_group(self):
+        model = make_model(
+            make_residue("ASP", 1, [("OD1", "O", [0, 0, 0])]),
+            make_residue("LYS", 2, [("NZ", "N", [3, 0, 0])]),
+        )
+        result = analyze_chemical_interactions(model, ["H"], "A")
+        salt = result[result.interaction_type == "salt_bridge_candidate"]
+        self.assertEqual(len(salt), 1)
+        self.assertEqual(salt.iloc[0].atom_pairs_within_cutoff, 1)
+        self.assertIn("basic group on antigen", salt.iloc[0].geometry_evidence)
+
     def test_hydrophobic_contact(self):
         model = make_model(
             make_residue("LEU", 1, [("CD1", "C", [0, 0, 0])]),

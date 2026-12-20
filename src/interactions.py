@@ -21,7 +21,7 @@ INTERACTION_COLUMNS = [
 # standard amino-acid side chains plus peptide backbone atoms.
 _BASIC_DONORS = {
     "ARG": {"NE", "NH1", "NH2"}, "ASN": {"ND2"}, "GLN": {"NE2"},
-    "HIS": {"ND1", "NE2"}, "LYS": {"NZ"}, "TRP": {"NE1"},
+    "LYS": {"NZ"}, "TRP": {"NE1"},
     "SER": {"OG"}, "THR": {"OG1"}, "TYR": {"OH"},
 }
 _ACIDIC_ACCEPTORS = {
@@ -30,7 +30,7 @@ _ACIDIC_ACCEPTORS = {
 _SIDECHAIN_ACCEPTORS = {
     "ASP": {"OD1", "OD2"}, "GLU": {"OE1", "OE2"},
     "ASN": {"OD1"}, "GLN": {"OE1"},
-    "HIS": {"ND1", "NE2"}, "SER": {"OG"},
+    "SER": {"OG"},
     "THR": {"OG1"}, "TYR": {"OH"},
 }
 _HYDROPHOBIC_CARBONS = {
@@ -117,7 +117,9 @@ def analyze_chemical_interactions(model, antibody_chains: list[str],
     carbon distance <=4.5 Å.
 
     PDB files commonly lack hydrogens. In that case H-bonds are reported as
-    distance-only candidates, not angle-validated hydrogen bonds.
+    distance-only candidates, not angle-validated hydrogen bonds. Histidine
+    side-chain donor/acceptor atoms are excluded because the tautomer state
+    is not assigned from the structure environment.
     """
     if not antibody_chains or len(set(antibody_chains)) != len(antibody_chains):
         raise ValueError("Provide unique antibody chain IDs.")

@@ -57,6 +57,8 @@ def main():
 
     structure = PDBParser(QUIET=True).get_structure(pdb_id, str(pdb_path))
     models = list(structure.get_models())
+    if not models:
+        parser.error(f"The PDB file does not contain a coordinate model: {pdb_path}")
     model = models[0]
     if len(models) > 1:
         warnings.warn(

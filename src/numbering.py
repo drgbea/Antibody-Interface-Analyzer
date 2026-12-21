@@ -25,18 +25,33 @@ def _align_numbered_sequence_to_structure(numbered_sequence: str,
     aligner.mismatch_score = -1.0
     aligner.open_gap_score = -5.0
     aligner.extend_gap_score = -0.5
-    alignment = aligner.align(structure_sequence, numbered_sequence)[0]
+    alignments = aligner.align(structure_sequence, numbered_sequence)
 
-    mapping: dict[int, int] = {}
-    exact_matches = aligned_query = 0
-    for target_block, query_block in zip(*alignment.aligned):
-        target_start, target_end = map(int, target_block)
-        query_start, query_end = map(int, query_block)
-        for offset in range(min(target_end - target_start, query_end - query_start)):
-            ti, qi = target_start + offset, query_start + offset
-            mapping[qi] = ti
-            aligned_query += 1
-            exact_matches += structure_sequence[ti] == numbered_sequence[qi]
+    def alignment_mapping(alignment):
+        mapping: dict[int, int] = {}
+        exact_matches = aligned_query = 0
+        for target_block, query_block in zip(*alignment.aligned):
+            target_start, target_end = map(int, target_block)
+            query_start, query_end = map(int, query_block)
+            for offset in range(min(target_end - target_start, query_end - query_start)):
+                ti, qi = target_start + offset, query_start + offset
+                mapping[qi] = ti
+                aligned_query += 1
+                exact_matches += structure_sequence[ti] == numbered_sequence[qi]
+        return mapping, aligned_query, exact_matches
+
+    mapping, aligned_query, exact_matches = alignment_mapping(alignments[0])
+
+    # Repeated sequence motifs can produce equally scoring alignments that map
+    # the same numbered residue to different coordinate residues. Do not silently
+    # choose one: that could assign an incorrect IMGT position to a contact.
+    if len(alignments) > 1:
+        alternative_mapping, _, _ = alignment_mapping(alignments[1])
+        if alternative_mapping != mapping:
+            raise ValueError(
+                "Ambiguous sequence-to-structure mapping: multiple optimal "
+                "alignments assign numbered residues to different PDB residues."
+            )
 
     coverage = aligned_query / len(numbered_sequence)
     identity = exact_matches / aligned_query if aligned_query else 0.0

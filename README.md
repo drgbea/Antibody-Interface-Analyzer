@@ -181,6 +181,7 @@ The comparison is descriptive. Trastuzumab–HER2 and adalimumab–TNFα involve
 - The analysis includes standard amino-acid residues only. Glycans and other non-protein entities are excluded.
 - BSA depends on structure completeness and the chosen SASA calculation settings.
 - Contact counts depend on the selected distance cutoff; conclusions should not rely on a single threshold.
+- For disordered atoms with alternate locations, Bio.PDB uses its selected conformer (normally the highest-occupancy one); alternate conformers are not analyzed as an ensemble.
 
 ## License
 

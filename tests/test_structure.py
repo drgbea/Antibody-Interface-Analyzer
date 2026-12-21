@@ -27,6 +27,31 @@ class StructureUtilityTests(unittest.TestCase):
         chain.add(residue)
         self.assertEqual(chain_sequence(chain), "A")
 
+
+    def test_disordered_atom_uses_selected_highest_occupancy_altloc(self):
+        from Bio.PDB import DisorderedAtom
+
+        chain = Chain.Chain("A")
+        residue = Residue.Residue((" ", 1, " "), "ALA", " ")
+        disordered = DisorderedAtom("CA")
+        alt_a = Atom.Atom(
+            "CA", np.array([1.0, 0.0, 0.0]), 0.0, 0.40, "A",
+            " CA ", 1, element="C"
+        )
+        alt_b = Atom.Atom(
+            "CA", np.array([2.0, 0.0, 0.0]), 0.0, 0.60, "B",
+            " CA ", 2, element="C"
+        )
+        disordered.disordered_add(alt_a)
+        disordered.disordered_add(alt_b)
+        residue.add(disordered)
+        chain.add(residue)
+
+        observed = list(protein_residues(chain))
+        self.assertEqual(len(observed), 1)
+        self.assertEqual(len(observed[0][1]), 1)
+        np.testing.assert_array_equal(observed[0][1][0].coord, [2.0, 0.0, 0.0])
+
     def test_hetero_residues_excluded(self):
         chain = Chain.Chain("A")
         hetero = Residue.Residue(("H_NAG", 1, " "), "NAG", " ")

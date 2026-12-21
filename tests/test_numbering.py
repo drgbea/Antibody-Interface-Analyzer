@@ -25,6 +25,11 @@ class NumberingMappingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             _align_numbered_sequence_to_structure("ACDEFGHIK", "ACD")
 
+    def test_rejects_ambiguous_repeated_sequence_mapping(self):
+        # The three-residue query can map equally well to either copy.
+        with self.assertRaisesRegex(ValueError, "Ambiguous sequence-to-structure mapping"):
+            _align_numbered_sequence_to_structure("AAA", "AAAA")
+
     def test_annotates_contact_rows(self):
         contacts = pd.DataFrame([{
             "antibody_chain": "A", "antibody_residue": "TYR 30",

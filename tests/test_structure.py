@@ -29,7 +29,7 @@ class StructureUtilityTests(unittest.TestCase):
 
 
     def test_disordered_atom_uses_selected_highest_occupancy_altloc(self):
-        from Bio.PDB import DisorderedAtom
+        from Bio.PDB.Atom import DisorderedAtom
 
         chain = Chain.Chain("A")
         residue = Residue.Residue((" ", 1, " "), "ALA", " ")

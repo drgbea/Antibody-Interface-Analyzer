@@ -48,7 +48,13 @@ try:
         handle.write(pdb_bytes)
         temp_path = Path(handle.name)
     structure = PDBParser(QUIET=True).get_structure("complex", str(temp_path))
-    model = next(structure.get_models())
+    models = list(structure.get_models())
+    model = models[0]
+    if len(models) > 1:
+        st.warning(
+            f"This PDB contains {len(models)} coordinate models. "
+            "The current analysis uses only the first model; it does not calculate ensemble averages."
+        )
     ids = chain_ids(structure)
     if not ids:
         st.error("No coordinate chains were found in this structure.")

@@ -21,7 +21,12 @@ def chain_ids(structure: Structure) -> list[str]:
 
 
 def protein_residues(chain):
-    """Yield standard amino-acid residues and their non-hydrogen atoms."""
+    """Yield standard amino-acid residues and their non-hydrogen atoms.
+
+    Bio.PDB resolves disordered atoms to the selected alternate location
+    (normally the highest-occupancy conformer); alternate conformers are not
+    analyzed as an ensemble.
+    """
     for residue in chain.get_residues():
         if residue.id[0] != " ":
             continue

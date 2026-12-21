@@ -161,8 +161,9 @@ def analyze_chemical_interactions(model, antibody_chains: list[str],
     salt-bridge charged-atom distance <=4.0 Å; hydrophobic side-chain
     carbon distance <=4.5 Å.
 
-    PDB files commonly lack hydrogens. In that case H-bonds are reported as
-    distance-only candidates, not angle-validated hydrogen bonds. Histidine
+    Hydrogen atoms are excluded by the structure-selection layer, even when
+    present in the input PDB. H-bonds are therefore always distance-only
+    donor–acceptor candidates, not angle-validated hydrogen bonds. Histidine
     side-chain donor/acceptor atoms are excluded because the tautomer state
     is not assigned from the structure environment.
     """

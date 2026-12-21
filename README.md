@@ -4,7 +4,7 @@ A Python/Streamlit tool for descriptive structural analysis of antibody–antige
 
 ## Current functionality
 
-- Load a local PDB file or retrieve a structure from the RCSB PDB. For multi-model PDB files, the current workflow analyzes the first coordinate model only; it does not calculate ensemble averages.
+- Load a local PDB file or retrieve a structure from the RCSB PDB. For multi-model PDB files, both the Streamlit app and command-line workflow analyze the first coordinate model only; the app displays a warning, the CLI emits a runtime warning, and the CLI JSON summary records the model count and selected model index. Neither mode calculates ensemble averages.
 - Select antibody and antigen chains.
 - Identify residue pairs with at least one heavy-atom distance below a user-defined cutoff.
 - Export residue-pair contacts as CSV.

@@ -230,7 +230,15 @@ python scripts/compare_arpeggio_benchmark.py \
 The GitHub Actions run and its downloadable outputs are available at:
 https://github.com/drgbea/Antibody-Interface-Analyzer/actions/runs/50630538906
 
-A further comparison with AppA remains planned. AppA uses solvent-accessibility changes together with spatial proximity to define interface residues, so its output is not expected to be identical to a distance-only contact list.
+### AppA methodological comparison (scope and limitations)
+
+AppA defines interface contact residues using two conditions: a change in solvent-accessible area upon complex formation and proximity within 6 Å of the opposing interface. This differs from the present tool's primary contact definition, which identifies residue pairs from a 5 Å heavy-atom distance cutoff without requiring a minimum per-residue SASA change. Therefore, AppA contact-residue lists should not be expected to match the project's residue-pair list exactly.
+
+The published AppA methods also use different chemical-interaction criteria: hydrogen bonds require a donor–hydrogen–acceptor angle above 120° and donor–acceptor distance below 3.5 Å; hydrophobic contacts use non-polar side-chain groups from nine specified amino-acid types with a 5 Å cutoff; ionic interactions include Arg, Lys, and His and use a 6 Å cutoff. These definitions differ from this project's deliberately simpler distance-based candidate screens. In particular, the current project does not assign histidine protonation and does not validate hydrogen-bond angles.
+
+The AppA server and its published methods were reviewed as an external methodological reference, but no direct AppA output for 1N8Z or 3WD5 has been obtained in this benchmark. Accordingly, this section is **not** presented as a completed numerical validation. A valid future comparison would need to submit the same coordinate files and chain selections to AppA, retrieve its residue-level outputs, and reconcile residue numbering and its SASA/proximity criteria before comparing results.
+
+Method source: Nguyen et al., *Nucleic Acids Research* (2019), AppA Methods, https://doi.org/10.1093/nar/gkz358; https://mspc.bii.a-star.edu.sg/minhn/methods_appa.html.
 
 **References**
 

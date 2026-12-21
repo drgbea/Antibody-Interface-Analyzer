@@ -49,6 +49,9 @@ try:
         temp_path = Path(handle.name)
     structure = PDBParser(QUIET=True).get_structure("complex", str(temp_path))
     models = list(structure.get_models())
+    if not models:
+        st.error("No coordinate model was found in this PDB file.")
+        st.stop()
     model = models[0]
     if len(models) > 1:
         st.warning(

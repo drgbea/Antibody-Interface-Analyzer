@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import Path
 import urllib.request
+import warnings
 
 import pandas as pd
 from Bio.PDB import PDBParser
@@ -55,7 +56,14 @@ def main():
             pdb_path.write_bytes(response.read())
 
     structure = PDBParser(QUIET=True).get_structure(pdb_id, str(pdb_path))
-    model = next(structure.get_models())
+    models = list(structure.get_models())
+    model = models[0]
+    if len(models) > 1:
+        warnings.warn(
+            f"{pdb_path} contains {len(models)} coordinate models. "
+            "This analysis uses only the first model and does not calculate ensemble averages.",
+            UserWarning,
+        )
     available = {chain.id for chain in model.get_chains()}
     missing = set(antibody_chains + [antigen_chain]) - available
     if missing:
@@ -125,6 +133,9 @@ def main():
 
     summary = {
         "pdb_id": pdb_id,
+        "coordinate_model_count": len(models),
+        "analyzed_model_index_zero_based": 0,
+        "ensemble_averaged": False,
         "antibody_chains": antibody_chains,
         "antigen_chain": antigen_chain,
         "reference_cutoff_A": 5.0,

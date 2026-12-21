@@ -71,9 +71,20 @@ finally:
 
 st.write(f"**Structure:** {source_name}")
 st.write(f"**Available chains:** {', '.join(ids)}")
-light_default = ids.index("A") if "A" in ids else 0
-heavy_default = ids.index("B") if "B" in ids else min(1, len(ids)-1)
-antigen_default = ids.index("C") if "C" in ids else min(2, len(ids)-1)
+# Use the known author-chain assignments for the two documented case studies.
+# For other structures, fall back to the first three available chains.
+if {"L", "H", "A"}.issubset(ids):
+    light_default, heavy_default, antigen_default = (
+        ids.index("L"), ids.index("H"), ids.index("A")
+    )
+elif {"A", "B", "C"}.issubset(ids):
+    light_default, heavy_default, antigen_default = (
+        ids.index("A"), ids.index("B"), ids.index("C")
+    )
+else:
+    light_default = 0
+    heavy_default = min(1, len(ids) - 1)
+    antigen_default = min(2, len(ids) - 1)
 
 c1, c2, c3 = st.columns(3)
 with c1:

@@ -1,8 +1,8 @@
 """Chemically informed, distance-based interaction descriptors for protein interfaces.
 
-Hydrogen-bond results are explicitly marked as distance-only candidates when the
-input structure has no hydrogens. Salt bridges and hydrophobic contacts are
-geometric classifications, not interaction energies.
+Hydrogen atoms are excluded from the current analysis, so hydrogen-bond results
+are always distance-only candidates and are never angle-validated. Salt bridges
+and hydrophobic contacts are geometric classifications, not interaction energies.
 """
 from __future__ import annotations
 
@@ -180,8 +180,9 @@ def analyze_chemical_interactions(model, antibody_chains: list[str],
     for chain_id in antibody_chains:
         for ab_res, ab_atoms in protein_residues(model[chain_id]):
             for ag_res, ag_atoms in antigen_residues:
-                # A D-A distance is only a screening criterion. Without
-                # explicit hydrogen coordinates, angular geometry is unknown.
+                # Hydrogen atoms are excluded by protein_residues(), so only
+                # donor-acceptor distance can be evaluated; D-H-A angles are
+                # not available, even if the PDB contains hydrogen atoms.
                 hbond = _aggregate_bidirectional_pair(
                     "hydrogen_bond_candidate", chain_id, ab_res,
                     antigen_chain, ag_res, ab_atoms, ag_atoms, 3.5,

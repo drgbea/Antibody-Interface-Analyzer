@@ -91,9 +91,10 @@ class ResidueContributionTests(unittest.TestCase):
         result = summarize_residue_contributions(contacts)
         same_label = result[result.antibody_residue == "TYR 50"]
 
-        self.assertEqual(len(same_label), 1)
-        self.assertEqual(same_label.iloc[0].antibody_chain, "L")
-        self.assertEqual(same_label.iloc[0].unique_antigen_partners, 1)
+        self.assertEqual(len(same_label), 2)
+        self.assertEqual(set(same_label.antibody_chain), {"H", "L"})
+        light_row = same_label[same_label.antibody_chain == "L"].iloc[0]
+        self.assertEqual(light_row.unique_antigen_partners, 1)
 
     def test_rejects_contacts_missing_required_columns(self):
         with self.assertRaisesRegex(ValueError, "missing"):

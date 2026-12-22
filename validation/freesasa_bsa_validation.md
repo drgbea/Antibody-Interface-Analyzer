@@ -84,3 +84,17 @@ python validation/validate_bsa_freesasa.py \
 The optional GitHub Actions workflow `freesasa-validation.yml` runs the same two checks and uploads JSON outputs as an artifact. It is separate from the main CI workflow, so RDKit/FreeSASA do not become dependencies of the application or its standard tests.
 
 The script and workflow are provided as the reproducibility path for the reported comparison. The numerical values in the tables above remain the previously recorded validation results; they should only be described as freshly reproduced by this script after a successful run of the optional workflow.
+
+
+## Automated reproduction status
+
+The standalone script was executed successfully for both structures in GitHub Actions on 22 December 2026. The workflow used the SHA-256-verified RCSB PDB inputs and uploaded the machine-readable results as the `freesasa-bsa-validation` artifact.
+
+| Complex | Biopython BSA (Å²) | RDKit/FreeSASA BSA (Å²) | Difference (Å²) | Difference (%) |
+|---|---:|---:|---:|---:|
+| 1N8Z | 719.43 | 721.51 | +2.08 | +0.289 |
+| 3WD5 | 787.76 | 786.93 | −0.83 | −0.106 |
+
+The Biopython values reproduce the 500-point reference values reported above. The small differences from FreeSASA are consistent with the different numerical surface-area algorithms (Shrake–Rupley versus Lee–Richards), with matched atom radii and probe radius.
+
+Successful run: [FreeSASA BSA validation workflow](https://github.com/drgbea/Antibody-Interface-Analyzer/actions/runs/51032216252). The uploaded artifact contains the full JSON outputs for both complexes.

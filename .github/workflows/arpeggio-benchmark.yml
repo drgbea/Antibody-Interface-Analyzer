@@ -1,5 +1,8 @@
 name: Independent Arpeggio interaction benchmark
 
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
   push:
@@ -20,9 +23,9 @@ jobs:
             antibody_chains: "L H"
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@f8cf4291c8b8e273ddd26e569454615c7315d932 # v7
         with:
           python-version: "3.11"
       - name: Install Arpeggio and Open Babel bindings
@@ -33,14 +36,19 @@ jobs:
       - name: Download mmCIF structure
         run: |
           mkdir -p benchmark/${{ matrix.pdb_id }}
-          curl -L --fail https://files.rcsb.org/download/${{ matrix.pdb_id }}.cif -o benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 --max-time 180 \
+            https://files.rcsb.org/download/${{ matrix.pdb_id }}.cif \
+            -o benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif
+          test -s benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif
+          sha256sum benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif \
+            | tee benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif.sha256
       - name: Run Arpeggio on antibody selection
         run: |
           # Run on the full structure, then filter antibody–antigen pairs by author chain IDs in the JSON output.
           pdbe-arpeggio -m -o benchmark/${{ matrix.pdb_id }}/arpeggio benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif
           test -s benchmark/${{ matrix.pdb_id }}/arpeggio/${{ matrix.pdb_id }}.json
       - name: Upload Arpeggio outputs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: arpeggio-${{ matrix.pdb_id }}
           path: benchmark/${{ matrix.pdb_id }}/

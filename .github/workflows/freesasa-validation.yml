@@ -5,6 +5,13 @@ permissions:
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'validation/validate_bsa_freesasa.py'
+      - 'validation/requirements-freesasa.txt'
+      - 'validation/freesasa_bsa_validation.md'
+      - '.github/workflows/freesasa-validation.yml'
   push:
     paths:
       - 'validation/validate_bsa_freesasa.py'

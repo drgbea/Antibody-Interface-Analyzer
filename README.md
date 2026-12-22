@@ -248,31 +248,4 @@ Method source: Nguyen et al., *Nucleic Acids Research* (2019), AppA Methods, htt
 **References**
 
 - Anti-TNF Alpha Antibody Humira with pH-dependent Binding Characteristics: a constant-pH Molecular Dynamics, Gaussian Accelerated Molecular Dynamics, and In Vitro Study. *Biomolecules* (2021), Table 3. https://doi.org/10.3390/biom11020334
-- AppA: a web server for analysis, comparison, and visualization of contact residues and interfacial waters of antibody–antigen structures and models. *Nucleic Acids Research* (2019). https://doi.org/10.1093/nar/gkz358 
-
-
-## Reproduce the independent FreeSASA BSA validation
-
-The optional script \`scripts/validate_bsa_freesasa.py\` reproduces the matched-radii comparison documented in \`validation/freesasa_bsa_validation.md\`. It calculates protein-only SASA for antibody, antigen, and complex with RDKit's independent FreeSASA Lee–Richards implementation, then compares the resulting interface BSA with Biopython Shrake–Rupley. Both calculations use the same selected standard-amino-acid heavy atoms, a 1.4 Å probe, and the atomic radii in Biopython's \`ATOMIC_RADII\` table. Only the first coordinate model is analyzed.
-
-RDKit is an optional validation dependency and is deliberately not added to the main application requirements. In a separate environment, install the project dependencies and an RDKit build that includes \`rdFreeSASA\`, then run from the repository root:
-
-\`\`\`bash
-python scripts/validate_bsa_freesasa.py \\
-  --pdb /path/to/1N8Z.pdb \\
-  --antibody-chains A B \\
-  --antigen-chain C \\
-  --probe-radius 1.4 \\
-  --n-points 500 \\
-  --output 1N8Z_freesasa_validation.json
-
-python scripts/validate_bsa_freesasa.py \\
-  --pdb /path/to/3WD5.pdb \\
-  --antibody-chains L H \\
-  --antigen-chain A \\
-  --probe-radius 1.4 \\
-  --n-points 500 \\
-  --output 3WD5_freesasa_validation.json
-\`\`\`
-
-The JSON report records the input SHA-256, chain selections, model count, selected residue/atom counts, software versions, algorithm, radii source, both BSA estimates, and their numerical difference. RDKit atom counts are checked against the Bio.PDB selection before calculating SASA. This utility is not part of the production BSA path or standard CI. Numerical agreement does not validate biological relevance or binding affinity.
+- AppA: a web server for analysis, comparison, and visualization of contact residues and interfacial waters of antibody–antigen structures and models. *Nucleic Acids Research* (2019). https://doi.org/10.1093/nar/gkz358

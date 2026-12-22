@@ -39,4 +39,4 @@ jobs:
       - name: Install locked dependencies
         run: uv sync --locked --python 3.11
       - name: Audit installed dependencies
-        run: uv run --locked pip-audit --strict --ignore-vuln CVE-2026-137940
+        run: uv run --locked pip-audit --strict --vulnerability-service osv --ignore-vuln CVE-2026-137940

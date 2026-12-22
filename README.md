@@ -66,7 +66,7 @@ SASA is calculated with Biopython's Shrake–Rupley implementation, using a 1.4 
 
 ## Independent BSA validation
 
-An optional, separate validation compares the project's Biopython Shrake–Rupley BSA calculation with RDKit's FreeSASA Lee–Richards implementation using matched atomic radii. See [the validation report](validation/freesasa_bsa_validation.md), the [standalone script](validation/validate_bsa_freesasa.py), and [optional dependencies](validation/requirements-freesasa.txt). The separate validation workflow runs when these validation files change. This validation is not part of the application's required environment or the main CI workflow.
+An optional, separate validation compares the project's Biopython Shrake–Rupley BSA calculation with RDKit's FreeSASA Lee–Richards implementation using matched atomic radii. See [the validation report](validation/freesasa_bsa_validation.md), the [standalone script](scripts/validate_bsa_freesasa.py), and [optional dependencies](validation/requirements-freesasa.txt). The separate validation workflow runs when these validation files change. This validation is not part of the application's required environment or the main CI workflow.
 
 ## Case study: trastuzumab–HER2 (PDB 1N8Z)
 

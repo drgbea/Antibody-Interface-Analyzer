@@ -22,3 +22,5 @@ dev = [
 ]
 
 # uv.lock is generated and committed by .github/workflows/lockfile.yml.
+
+# Lock resolution refreshed after recording the temporary Pillow advisory exception.

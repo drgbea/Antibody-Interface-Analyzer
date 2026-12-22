@@ -44,7 +44,7 @@ uv run --locked pytest -q
 ## Dependency security
 
 - `uv.lock` records exact direct and transitive dependency versions and artifact hashes.
-- GitHub Actions runs `pip-audit` on pull requests, relevant pushes, and weekly.
+- GitHub Actions runs `pip-audit` on pull requests, relevant pushes, and weekly; see the [scan report](security/dependency_audit.md).
 - Dependabot checks Python dependencies and GitHub Actions weekly.
 - The ANARCII runtime network review and its offline regression test are documented in
   [security/anarcii_network_review.md](security/anarcii_network_review.md).

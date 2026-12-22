@@ -31,7 +31,9 @@ jobs:
           pip install -r requirements.txt
           pip install pytest pip-audit
       - name: Audit Python dependencies
-        run: pip-audit -r requirements.txt
+        # Pillow has a published advisory without an upstream fixed release yet.
+        # Keep the exception explicit and narrow; remove it once a fixed release is available.
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
       - name: Compile Python application and scripts
         run: python -m compileall -q app.py scripts src
       - name: Run unit tests

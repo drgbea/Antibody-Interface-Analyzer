@@ -10,6 +10,7 @@ import pandas as pd
 from Bio.PDB import PDBParser
 
 from src.contacts import analyze_interface, summarize_interface
+from src.input_validation import MAX_PDB_BYTES, normalize_pdb_id, validate_model_complexity, validate_pdb_size
 from src.bsa import calculate_buried_surface_area
 from src.interactions import (
     analyze_chemical_interactions, summarize_chemical_interactions,
@@ -34,7 +35,10 @@ def main():
     parser.add_argument("--cutoffs", type=float, nargs="+", default=[4.0, 5.0, 6.0])
     args = parser.parse_args()
 
-    pdb_id = args.pdb_id.upper()
+    try:
+        pdb_id = normalize_pdb_id(args.pdb_id)
+    except ValueError as error:
+        parser.error(str(error))
     antibody_chains = args.antibody_chains
     antigen_chain = args.antigen_chain
     if len(set(antibody_chains + [antigen_chain])) != 3:
@@ -53,13 +57,21 @@ def main():
         url = f"https://files.rcsb.org/download/{pdb_id}.pdb"
         request = urllib.request.Request(url, headers={"User-Agent": "AntibodyInterfaceAnalyzer/0.4"})
         with urllib.request.urlopen(request, timeout=30) as response:
-            pdb_path.write_bytes(response.read())
+            pdb_bytes = response.read(MAX_PDB_BYTES + 1)
+        validate_pdb_size(pdb_bytes)
+        pdb_path.write_bytes(pdb_bytes)
+    else:
+        validate_pdb_size(pdb_path.read_bytes())
 
     structure = PDBParser(QUIET=True).get_structure(pdb_id, str(pdb_path))
     models = list(structure.get_models())
     if not models:
         parser.error(f"The PDB file does not contain a coordinate model: {pdb_path}")
     model = models[0]
+    try:
+        validate_model_complexity(model)
+    except ValueError as error:
+        parser.error(str(error))
     if len(models) > 1:
         warnings.warn(
             f"{pdb_path} contains {len(models)} coordinate models. "

@@ -44,8 +44,17 @@ jobs:
             https://files.rcsb.org/download/${{ matrix.pdb_id }}.cif \
             -o benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif
           test -s benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif
-          sha256sum benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif \
-            | tee benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif.sha256
+          case "${{ matrix.pdb_id }}" in
+            1N8Z) expected_sha256="9f22f02b6e514de56dab8a48bc31a16302a51397779e64c398ad3a7f05cb19a2" ;;
+            3WD5) expected_sha256="f7a1f4e3b3467f3c35e571ba277ab6e6d80d6b6644af20fbed75bd07c21bdf50" ;;
+            *) echo "No pinned SHA256 for PDB ID: ${{ matrix.pdb_id }}" >&2; exit 1 ;;
+          esac
+          printf '%s  %s\\n' "$expected_sha256" "${{ matrix.pdb_id }}.cif" \
+            > benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif.sha256
+          (
+            cd benchmark/${{ matrix.pdb_id }}
+            sha256sum --check --strict "${{ matrix.pdb_id }}.cif.sha256"
+          )
       - name: Run Arpeggio on antibody selection
         run: |
           # Run on the full structure, then filter antibody–antigen pairs by author chain IDs in the JSON output.

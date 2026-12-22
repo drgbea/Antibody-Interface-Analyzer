@@ -49,7 +49,7 @@ jobs:
             3WD5) expected_sha256="f7a1f4e3b3467f3c35e571ba277ab6e6d80d6b6644af20fbed75bd07c21bdf50" ;;
             *) echo "No pinned SHA256 for PDB ID: ${{ matrix.pdb_id }}" >&2; exit 1 ;;
           esac
-          printf '%s  %s\\n' "$expected_sha256" "${{ matrix.pdb_id }}.cif" \
+          printf '%s  %s\n' "$expected_sha256" "${{ matrix.pdb_id }}.cif" \
             > benchmark/${{ matrix.pdb_id }}/${{ matrix.pdb_id }}.cif.sha256
           (
             cd benchmark/${{ matrix.pdb_id }}

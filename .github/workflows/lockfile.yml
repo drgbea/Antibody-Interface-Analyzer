@@ -32,7 +32,7 @@ jobs:
         run: uv lock --python 3.11
       - name: Commit lockfile when it changes
         run: |
-          if git diff --quiet -- uv.lock; then
+          if [ -f uv.lock ] && git ls-files --error-unmatch uv.lock >/dev/null 2>&1 && git diff --quiet -- uv.lock; then
             echo "uv.lock is already up to date."
             exit 0
           fi

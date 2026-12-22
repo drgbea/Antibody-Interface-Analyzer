@@ -24,19 +24,17 @@ jobs:
         uses: actions/setup-python@f8cf4291c8b8e273ddd26e569454615c7315d932 # v7
         with:
           python-version: "3.11"
-          cache: pip
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pytest
+      - name: Install pinned uv
+        run: python -m pip install uv==0.11.25
+      - name: Install locked dependencies
+        run: uv sync --locked --python 3.11
       - name: Compile Python application and scripts
-        run: python -m compileall -q app.py scripts src
+        run: uv run --locked python -m compileall -q app.py scripts src
       - name: Run unit tests
-        run: pytest -q
+        run: uv run --locked pytest -q
       - name: Analyze trastuzumab-HER2 (1N8Z)
         run: |
-          PYTHONPATH=. python scripts/analyze_case_study.py --pdb-id 1N8Z --antibody-chains A B --antigen-chain C --out results/automated/1N8Z
+          PYTHONPATH=. uv run --locked python scripts/analyze_case_study.py --pdb-id 1N8Z --antibody-chains A B --antigen-chain C --out results/automated/1N8Z
           PYTHONPATH=. python scripts/generate_pymol_script.py --pdb 1N8Z.pdb --mapping results/automated/1N8Z/1N8Z_imgt_mapping.csv --contacts results/automated/1N8Z/1N8Z_contacts_with_cdr.csv --output results/automated/1N8Z/1N8Z_interface.pml --output-prefix results/automated/1N8Z/1N8Z --antigen-chain C
       - name: Analyze adalimumab-TNFalpha (3WD5)
         run: |

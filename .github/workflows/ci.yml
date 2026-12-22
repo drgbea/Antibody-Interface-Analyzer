@@ -1,5 +1,8 @@
 name: Test and validate antibody interface case studies
 
+permissions:
+  contents: read
+
 concurrency:
   group: antibody-interface-validation-${{ github.ref }}
   cancel-in-progress: true
@@ -16,9 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@f8cf4291c8b8e273ddd26e569454615c7315d932 # v7
         with:
           python-version: "3.11"
           cache: pip
@@ -43,7 +46,7 @@ jobs:
       - name: Compare antibody interface case studies
         run: PYTHONPATH=. python scripts/compare_case_studies.py --results results/automated
       - name: Upload case-study results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: antibody-interface-case-studies
           path: results/automated/

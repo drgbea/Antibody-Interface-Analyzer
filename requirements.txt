@@ -4,3 +4,4 @@ pandas>=2.0,<4
 streamlit>=1.36,<2
 abnumber==0.4.4
 anarcii==2.0.8
+pillow>=13.1.0,<14

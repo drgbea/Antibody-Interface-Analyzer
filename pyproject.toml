@@ -10,6 +10,7 @@ dependencies = [
   "streamlit>=1.36,<2",
   "abnumber==0.4.4",
   "anarcii==2.0.8",
+  "torch>=2.0",
 ]
 
 [tool.uv]

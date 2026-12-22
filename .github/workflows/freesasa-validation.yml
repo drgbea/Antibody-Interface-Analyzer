@@ -1,0 +1,43 @@
+name: Optional FreeSASA BSA validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-bsa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install optional validation dependencies
+        run: python -m pip install -r validation/requirements-freesasa.txt
+      - name: Download reference PDB files
+        run: |
+          mkdir -p validation/inputs validation/results
+          curl -L --fail https://files.rcsb.org/download/1N8Z.pdb -o validation/inputs/1N8Z.pdb
+          curl -L --fail https://files.rcsb.org/download/3WD5.pdb -o validation/inputs/3WD5.pdb
+      - name: Validate 1N8Z
+        run: |
+          python validation/validate_bsa_freesasa.py \
+            --pdb validation/inputs/1N8Z.pdb \
+            --antibody-chains A,B --antigen-chain C \
+            --expected-sha256 ed934d36503335c6764b08880f9e50933d99eb13b9bf145339cfcaee150eb21e \
+            --output validation/results/1N8Z_bsa_validation.json
+      - name: Validate 3WD5
+        run: |
+          python validation/validate_bsa_freesasa.py \
+            --pdb validation/inputs/3WD5.pdb \
+            --antibody-chains L,H --antigen-chain A \
+            --expected-sha256 fae6eee1b06b8cba0a466280dbc32563efaa54ec639afd921cb610d17debd216 \
+            --output validation/results/3WD5_bsa_validation.json
+      - name: Upload validation results
+        uses: actions/upload-artifact@v4
+        with:
+          name: freesasa-bsa-validation
+          path: validation/results/*.json

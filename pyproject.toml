@@ -20,3 +20,5 @@ dev = [
   "pytest>=8,<10",
   "pip-audit>=2.7,<3",
 ]
+
+# Lockfile is generated and committed by .github/workflows/lockfile.yml.

@@ -62,6 +62,10 @@ interface_BSA = total_buried_area / 2
 
 SASA is calculated with Biopython's Shrake–Rupley implementation, using a 1.4 Å solvent probe and 100 surface points per atom by default. The reported interface BSA is half the total loss of solvent-accessible area, a common convention for a two-partner interface. Only standard amino-acid residues in the selected chains are included; glycans, ligands, waters, ions, and other non-protein entities are excluded. Values depend on atom coordinates, missing residues, probe radius, and surface sampling resolution. The implementation filters residues consistently before both surface calculation and area summation, so excluded non-protein residues cannot occlude the protein SASA.
 
+## Independent BSA validation
+
+An optional, separate validation compares the project's Biopython Shrake–Rupley BSA calculation with RDKit's FreeSASA Lee–Richards implementation using matched atomic radii. See [the validation report](validation/freesasa_bsa_validation.md), the [standalone script](validation/validate_bsa_freesasa.py), and [optional dependencies](validation/requirements-freesasa.txt). This validation is not part of the application's required environment or the main CI workflow.
+
 ## Case study: trastuzumab–HER2 (PDB 1N8Z)
 
 The automated case study uses chains A and B as the antibody (light and heavy chain, respectively) and chain C as HER2.

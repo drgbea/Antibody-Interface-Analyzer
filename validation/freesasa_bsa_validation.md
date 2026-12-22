@@ -55,3 +55,32 @@ These values differ because the classifiers assign different atomic radii. They 
 - FreeSASA calculations classified all retained atoms in both complexes; no retained atom was left unclassified.
 
 The result validates the numerical BSA calculation for these two selected structures and chain assignments. It does not establish that the chosen chains represent every biological component, and the calculated BSA remains limited to the resolved standard-amino-acid atoms in the supplied PDB files.
+
+
+## Reproducing the matched-radii comparison
+
+The standalone script `validation/validate_bsa_freesasa.py` reproduces the matched-radii calculation from the local PDB files. It uses Biopython 1.86 for parsing and Shrake–Rupley SASA, and RDKit 2025.09.4's `rdFreeSASA` binding for the independent Lee–Richards calculation. The RDKit molecule is built directly from the selected heavy-atom coordinates; no hydrogens or bonds are added. Both methods use Biopython's element-based `ATOMIC_RADII` values.
+
+Install the optional dependencies in a separate environment (these are not required by the Streamlit app):
+
+```bash
+python -m pip install -r validation/requirements-freesasa.txt
+```
+
+Download the PDB coordinate files from RCSB and run:
+
+```bash
+python validation/validate_bsa_freesasa.py \
+  --pdb 1N8Z.pdb --antibody-chains A,B --antigen-chain C \
+  --expected-sha256 ed934d36503335c6764b08880f9e50933d99eb13b9bf145339cfcaee150eb21e \
+  --output 1N8Z_bsa_validation.json
+
+python validation/validate_bsa_freesasa.py \
+  --pdb 3WD5.pdb --antibody-chains L,H --antigen-chain A \
+  --expected-sha256 fae6eee1b06b8cba0a466280dbc32563efaa54ec639afd921cb610d17debd216 \
+  --output 3WD5_bsa_validation.json
+```
+
+The optional GitHub Actions workflow `freesasa-validation.yml` runs the same two checks and uploads JSON outputs as an artifact. It is separate from the main CI workflow, so RDKit/FreeSASA do not become dependencies of the application or its standard tests.
+
+The script and workflow are provided as the reproducibility path for the reported comparison. The numerical values in the tables above remain the previously recorded validation results; they should only be described as freshly reproduced by this script after a successful run of the optional workflow.

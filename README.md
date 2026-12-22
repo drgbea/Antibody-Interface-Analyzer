@@ -15,7 +15,7 @@ A Python/Streamlit tool for descriptive structural analysis of antibody–antige
 
 ## Installation
 
-The reproducible setup uses the committed `uv.lock` file (Python 3.11–3.13):
+The reproducible setup uses the committed `uv.lock` file (Python 3.11–3.13). On Linux, the lock selects the CPU-only PyTorch wheel, avoiding CUDA runtime packages because this application does not require GPU inference:
 
 ```bash
 git clone https://github.com/drgbea/Antibody-Interface-Analyzer.git

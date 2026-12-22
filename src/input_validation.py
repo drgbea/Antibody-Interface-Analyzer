@@ -40,5 +40,7 @@ def safe_filename_stem(filename: str) -> str:
     """Create a short, filesystem-safe stem from an untrusted uploaded filename."""
     basename = Path(filename).name
     stem = Path(basename).stem
+    if basename.startswith(".") and basename.count(".") == 1:
+        stem = ""
     safe = _SAFE_STEM_RE.sub("_", stem).strip("._-")
     return safe[:80] or "uploaded_structure"

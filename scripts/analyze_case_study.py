@@ -61,7 +61,8 @@ def main():
         validate_pdb_size(pdb_bytes)
         pdb_path.write_bytes(pdb_bytes)
     else:
-        validate_pdb_size(pdb_path.read_bytes())
+        if pdb_path.stat().st_size > MAX_PDB_BYTES:
+            parser.error(f"PDB file exceeds the {MAX_PDB_BYTES // (1024 * 1024)} MB size limit.")
 
     structure = PDBParser(QUIET=True).get_structure(pdb_id, str(pdb_path))
     models = list(structure.get_models())

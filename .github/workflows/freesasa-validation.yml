@@ -2,6 +2,12 @@ name: Optional FreeSASA BSA validation
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'validation/validate_bsa_freesasa.py'
+      - 'validation/requirements-freesasa.txt'
+      - 'validation/freesasa_bsa_validation.md'
+      - '.github/workflows/freesasa-validation.yml'
 
 permissions:
   contents: read

@@ -15,25 +15,40 @@ A Python/Streamlit tool for descriptive structural analysis of antibody–antige
 
 ## Installation
 
+The reproducible setup uses the committed `uv.lock` file (Python 3.11–3.13). On Linux, the lock selects the CPU-only PyTorch wheel, avoiding CUDA runtime packages because this application does not require GPU inference:
+
 ```bash
 git clone https://github.com/drgbea/Antibody-Interface-Analyzer.git
 cd Antibody-Interface-Analyzer
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
-pip install -r requirements.txt
+python -m pip install uv==0.11.25
+uv sync --locked
 ```
+
+`uv sync --locked` installs the exact resolved versions from `uv.lock`, including
+the development tools used by CI. The legacy `requirements.txt` remains available
+for users who prefer pip, but it contains version ranges and is not the reproducible
+environment specification.
 
 ## Run the application
 
 ```bash
-streamlit run app.py
+uv run --locked streamlit run app.py
 ```
 
 ## Run tests
 
 ```bash
-pytest -q
+uv run --locked pytest -q
 ```
+
+## Dependency security
+
+- `uv.lock` records exact direct and transitive dependency versions and artifact hashes.
+- GitHub Actions runs `pip-audit` on pull requests, relevant pushes, and weekly; see the [scan report](security/dependency_audit.md).
+- Dependabot checks Python dependencies and GitHub Actions weekly.
+- The ANARCII runtime network review and its offline regression test are documented in
+  [security/anarcii_network_review.md](security/anarcii_network_review.md).
+
 
 ## Generate a PyMOL interface visualization
 

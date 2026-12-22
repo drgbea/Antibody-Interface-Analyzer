@@ -1,5 +1,8 @@
 name: Optional FreeSASA BSA validation
 
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
   push:
@@ -9,25 +12,23 @@ on:
       - 'validation/freesasa_bsa_validation.md'
       - '.github/workflows/freesasa-validation.yml'
 
-permissions:
-  contents: read
-
 jobs:
   validate-bsa:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - uses: actions/setup-python@f8cf4291c8b8e273ddd26e569454615c7315d932 # v7
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: validation/requirements-freesasa.txt
       - name: Install optional validation dependencies
         run: python -m pip install -r validation/requirements-freesasa.txt
       - name: Download reference PDB files
         run: |
           mkdir -p validation/inputs validation/results
-          curl -L --fail https://files.rcsb.org/download/1N8Z.pdb -o validation/inputs/1N8Z.pdb
-          curl -L --fail https://files.rcsb.org/download/3WD5.pdb -o validation/inputs/3WD5.pdb
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 --max-time 180 https://files.rcsb.org/download/1N8Z.pdb -o validation/inputs/1N8Z.pdb
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 --max-time 180 https://files.rcsb.org/download/3WD5.pdb -o validation/inputs/3WD5.pdb
       - name: Validate 1N8Z
         run: |
           python validation/validate_bsa_freesasa.py \
@@ -43,7 +44,7 @@ jobs:
             --expected-sha256 fae6eee1b06b8cba0a466280dbc32563efaa54ec639afd921cb610d17debd216 \
             --output validation/results/3WD5_bsa_validation.json
       - name: Upload validation results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: freesasa-bsa-validation
           path: validation/results/*.json

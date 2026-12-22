@@ -249,3 +249,8 @@ Method source: Nguyen et al., *Nucleic Acids Research* (2019), AppA Methods, htt
 
 - Anti-TNF Alpha Antibody Humira with pH-dependent Binding Characteristics: a constant-pH Molecular Dynamics, Gaussian Accelerated Molecular Dynamics, and In Vitro Study. *Biomolecules* (2021), Table 3. https://doi.org/10.3390/biom11020334
 - AppA: a web server for analysis, comparison, and visualization of contact residues and interfacial waters of antibody–antigen structures and models. *Nucleic Acids Research* (2019). https://doi.org/10.1093/nar/gkz358
+
+
+## Input validation and upload limits
+
+The Streamlit app accepts PDB uploads up to **25 MB** (also enforced by `.streamlit/config.toml`). PDB files downloaded from RCSB are subject to the same size limit and are read with a bounded read. RCSB identifiers must be four characters, beginning with a digit and followed by three alphanumeric characters. The case-study CLI applies the same PDB ID and chain-ID validation and rejects empty or oversized local PDB files. Uploaded filenames are sanitized before being used in generated download names. These checks reduce accidental misuse and resource-exhaustion risk; they do not replace validation of the scientific content or structure quality of a PDB file.

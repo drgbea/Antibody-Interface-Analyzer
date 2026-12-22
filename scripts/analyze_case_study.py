@@ -51,8 +51,13 @@ def main():
     if len(set(args.bsa_points)) != len(args.bsa_points) or len(set(args.cutoffs)) != len(args.cutoffs):
         parser.error("Values in --bsa-points and --cutoffs must be unique")
 
-    pdb_path = Path(args.pdb) if args.pdb else Path(f"{pdb_id}.pdb")
-    if not pdb_path.exists():
+    if args.pdb:
+        pdb_path = Path(args.pdb)
+        if not pdb_path.is_file():
+            parser.error(f"Local PDB file does not exist or is not a regular file: {pdb_path}")
+    else:
+        pdb_path = Path(f"{pdb_id}.pdb")
+    if not args.pdb and not pdb_path.exists():
         url = f"https://files.rcsb.org/download/{pdb_id}.pdb"
         request = urllib.request.Request(url, headers={"User-Agent": "AntibodyInterfaceAnalyzer/0.4"})
         try:

@@ -23,6 +23,8 @@ source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 pip install -r requirements.txt
 ```
 
+PDB inputs are limited to 25 MB. Parsed coordinate models exceeding 250,000 atoms or 25,000 residues are rejected. RCSB identifiers must contain exactly four alphanumeric characters. Uploaded PDB files are parsed from memory rather than copied to a temporary file on disk.
+
 ## Run the application
 
 ```bash

@@ -16,30 +16,50 @@ from src.interactions import (
 )
 from src.numbering import annotate_contacts_with_cdr, number_antibody_chain, summarize_cdr_contribution
 from src.structure import chain_ids
+from src.input_validation import MAX_PDB_SIZE_BYTES, safe_filename_stem, validate_pdb_id, validate_pdb_size
 
 st.set_page_config(page_title="Antibody Interface Analyzer", layout="wide")
 st.title("Antibody Interface Analyzer")
 st.caption("Descriptive geometric analysis of antibody–antigen interfaces; not an affinity predictor.")
 
 st.sidebar.header("Structure")
-pdb_id = st.sidebar.text_input("RCSB PDB ID", value="1N8Z", max_chars=4).strip().upper()
-uploaded = st.sidebar.file_uploader("Or upload a PDB file", type=["pdb", "ent"])
+pdb_id_input = st.sidebar.text_input("RCSB PDB ID", value="1N8Z", max_chars=4)
+uploaded = st.sidebar.file_uploader(
+    "Or upload a PDB file", type=["pdb", "ent"],
+    help="Maximum file size: 25 MB.",
+)
 
 if uploaded is not None:
-    pdb_bytes, source_name = uploaded.getvalue(), uploaded.name
-elif pdb_id:
     try:
+        validate_pdb_size(uploaded.size)
+        pdb_bytes = uploaded.getvalue()
+        source_name = uploaded.name
+        source_stem = safe_filename_stem(source_name)
+    except ValueError as exc:
+        st.error(str(exc))
+        st.stop()
+elif pdb_id_input.strip():
+    try:
+        pdb_id = validate_pdb_id(pdb_id_input)
         with st.spinner(f"Downloading {pdb_id} from RCSB..."):
             url = f"https://files.rcsb.org/download/{pdb_id}.pdb"
-            request = urllib.request.Request(url, headers={"User-Agent": "AntibodyInterfaceAnalyzer/0.2"})
+            request = urllib.request.Request(url, headers={"User-Agent": "AntibodyInterfaceAnalyzer/0.4"})
             with urllib.request.urlopen(request, timeout=20) as response:
-                pdb_bytes = response.read()
+                content_length = response.headers.get("Content-Length")
+                if content_length and int(content_length) > MAX_PDB_SIZE_BYTES:
+                    raise ValueError("The downloaded PDB exceeds the 25 MB size limit.")
+                pdb_bytes = response.read(MAX_PDB_SIZE_BYTES + 1)
+        validate_pdb_size(len(pdb_bytes))
         source_name = f"{pdb_id}.pdb"
+        source_stem = pdb_id
+    except ValueError as exc:
+        st.error(str(exc))
+        st.stop()
     except Exception as exc:
-        st.error(f"Could not download {pdb_id} from RCSB: {exc}")
+        st.error(f"Could not download {pdb_id_input.strip()} from RCSB: {exc}")
         st.stop()
 else:
-    st.info("Enter a PDB ID or upload a PDB file.")
+    st.info("Enter a valid RCSB PDB ID or upload a PDB file.")
     st.stop()
 
 temp_path = None
@@ -129,7 +149,7 @@ if st.button("Analyze interface", type="primary"):
             st.download_button(
                 "Download chemical interaction CSV",
                 interactions.to_csv(index=False).encode("utf-8"),
-                file_name=f"{source_name.rsplit('.', 1)[0]}_chemical_interactions.csv",
+                file_name=f"{source_stem}_chemical_interactions.csv",
                 mime="text/csv",
             )
         except Exception as exc:
@@ -183,7 +203,7 @@ if st.button("Analyze interface", type="primary"):
                 st.download_button(
                     "Download residue-level contribution CSV",
                     residue_summary.to_csv(index=False).encode("utf-8"),
-                    file_name=f"{source_name.rsplit('.', 1)[0]}_residue_contributions.csv",
+                    file_name=f"{source_stem}_residue_contributions.csv",
                     mime="text/csv",
                 )
                 if not interactions.empty:
@@ -195,13 +215,13 @@ if st.button("Analyze interface", type="primary"):
                     st.download_button(
                         "Download CDR-resolved chemical interactions",
                         annotate_interactions_with_cdr(interactions, residue_mapping).to_csv(index=False).encode("utf-8"),
-                        file_name=f"{source_name.rsplit('.', 1)[0]}_chemical_interactions_by_cdr.csv",
+                        file_name=f"{source_stem}_chemical_interactions_by_cdr.csv",
                         mime="text/csv",
                     )
                 st.download_button(
                     "Download IMGT residue mapping",
                     residue_mapping.to_csv(index=False).encode("utf-8"),
-                    file_name=f"{source_name.rsplit('.', 1)[0]}_imgt_mapping.csv",
+                    file_name=f"{source_stem}_imgt_mapping.csv",
                     mime="text/csv",
                 )
             except Exception as exc:
@@ -213,7 +233,7 @@ if st.button("Analyze interface", type="primary"):
         st.download_button(
             "Download contact analysis CSV",
             contacts_to_show.to_csv(index=False).encode("utf-8"),
-            file_name=f"{source_name.rsplit('.', 1)[0]}_contacts.csv",
+            file_name=f"{source_stem}_contacts.csv",
             mime="text/csv",
         )
     except Exception as exc:

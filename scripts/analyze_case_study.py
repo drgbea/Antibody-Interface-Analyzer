@@ -57,6 +57,10 @@ def main():
             parser.error(f"Local PDB file does not exist or is not a regular file: {pdb_path}")
     else:
         pdb_path = Path(f"{pdb_id}.pdb")
+        if pdb_path.is_symlink():
+            parser.error(f"Refusing to use a symbolic link as the downloaded PDB target: {pdb_path}")
+        if pdb_path.exists() and not pdb_path.is_file():
+            parser.error(f"PDB target exists but is not a regular file: {pdb_path}")
     if not args.pdb and not pdb_path.exists():
         url = f"https://files.rcsb.org/download/{pdb_id}.pdb"
         request = urllib.request.Request(url, headers={"User-Agent": "AntibodyInterfaceAnalyzer/0.4"})

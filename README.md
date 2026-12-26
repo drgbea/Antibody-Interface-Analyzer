@@ -262,6 +262,7 @@ The Streamlit app accepts PDB uploads up to **25 MB** (also enforced by `.stream
 - `requirements.txt` is generated with exact versions and SHA-256 hashes; install it with `python -m pip install --require-hashes -r requirements.txt`.
 - `requirements-dev.in` adds the test and audit tools; `requirements-dev.txt` is its generated hash-locked file.
 - The lock refresh workflow uses a pinned `pip-tools` version and `--allow-unsafe` so packages such as `setuptools` are included in the generated lock.
+- The default dependency lock resolves PyTorch from the official CPU wheel index for ANARCII, avoiding unnecessary CUDA runtime downloads in CPU environments.
 
 ## PDB input limits
 

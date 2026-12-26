@@ -73,3 +73,19 @@ jobs:
         with:
           name: antibody-interface-case-studies
           path: results/automated/
+
+  macos-application-install:
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - name: Set up Python
+        uses: actions/setup-python@f8cf4291c8b8e273ddd26e569454615c7315d932 # v7
+        with:
+          python-version: "3.11"
+      - name: Install application lock in a clean macOS environment
+        run: |
+          python -m venv .venv-macos
+          .venv-macos/bin/python -m pip install --require-hashes -r requirements.txt
+      - name: Compile application and scripts
+        run: .venv-macos/bin/python -m compileall -q app.py scripts src

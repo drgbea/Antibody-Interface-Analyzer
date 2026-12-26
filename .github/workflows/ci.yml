@@ -29,6 +29,7 @@ jobs:
       - name: Generate development lock if this is the first lock refresh
         run: |
           if [ ! -s requirements-dev.txt ]; then
+            python -m pip install "pip==25.3"
             python -m pip install "pip-tools==7.5.3"
             pip-compile --resolver=backtracking --generate-hashes --allow-unsafe --strip-extras --output-file=requirements-dev.txt requirements-dev.in
           fi

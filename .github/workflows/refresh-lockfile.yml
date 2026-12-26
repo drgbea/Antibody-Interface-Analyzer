@@ -9,6 +9,7 @@ on:
       - requirements.in
       - requirements-dev.in
       - .github/workflows/refresh-lockfile.yml
+      - .github/workflows/ci.yml
   workflow_dispatch:
 
 permissions:

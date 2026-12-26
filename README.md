@@ -258,11 +258,11 @@ The Streamlit app accepts PDB uploads up to **25 MB** (also enforced by `.stream
 
 ## Reproducible dependency locks
 
-- `requirements.in` lists the direct application dependency constraints.
-- `requirements.txt` is generated with exact versions and SHA-256 hashes; install it with `python -m pip install --require-hashes -r requirements.txt`.
-- `requirements-dev.in` adds the test and audit tools; `requirements-dev.txt` is its generated hash-locked file.
-- The lock refresh workflow uses a pinned `pip-tools` version and `--allow-unsafe` so packages such as `setuptools` are included in the generated lock.
-- The Linux CI lock (`requirements-dev.txt`) resolves CPU-only PyTorch for ANARCII. The end-user application lock (`requirements.txt`) is separately hash-verified and retains platform-specific PyTorch dependencies.
+- `requirements-common.in` contains the shared direct application constraints.
+- Linux: `requirements.in` resolves CPU-only PyTorch; `requirements.txt` is generated with exact versions and SHA-256 hashes. Install with `python -m pip install --require-hashes -r requirements.txt`.
+- macOS: `requirements-macos.in` resolves the native PyPI PyTorch wheel; install the generated `requirements-macos.txt` with `python -m pip install --require-hashes -r requirements-macos.txt`.
+- `requirements-dev.txt` and `requirements-dev-macos.txt` are separate hash-locked development environments for Linux and macOS, respectively; they include the test and audit tools.
+- Both lock workflows pin `pip-tools` and use `--allow-unsafe` so packages such as `setuptools` are included in the generated locks.
 
 ## PDB input limits
 

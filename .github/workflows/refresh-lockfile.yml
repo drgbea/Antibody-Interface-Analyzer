@@ -6,6 +6,7 @@ on:
       - main
       - security/harden-inputs-dependencies-ci
     paths:
+      - requirements-common.in
       - requirements.in
       - requirements-dev.in
       - .github/workflows/refresh-lockfile.yml

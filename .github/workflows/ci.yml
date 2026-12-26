@@ -36,7 +36,8 @@ jobs:
       - name: Create clean environment and install hash-locked dependencies
         run: |
           python -m venv .venv-ci
-          .venv-ci/bin/python -m pip install --require-hashes -r requirements.txt
+          # requirements-dev.txt contains the full app + CI dependency set and uses CPU-only PyTorch for Linux CI.
+          # The separate application requirements.txt is verified in a clean environment by the lock-refresh workflow.
           .venv-ci/bin/python -m pip install --require-hashes -r requirements-dev.txt
       - name: Audit application and development dependencies
         run: |

@@ -10,11 +10,14 @@ import pandas as pd
 from Bio.PDB import PDBParser
 
 from src.contacts import analyze_interface, summarize_interface
-from src.input_validation import MAX_PDB_BYTES, normalize_pdb_id, validate_model_complexity, validate_pdb_size
 from src.bsa import calculate_buried_surface_area
 from src.interactions import (
     analyze_chemical_interactions, summarize_chemical_interactions,
     annotate_interactions_with_cdr, summarize_chemical_interactions_by_region,
+)
+from src.input_validation import (
+    MAX_PDB_SIZE_BYTES, validate_chain_ids, validate_model_complexity,
+    validate_pdb_id, validate_pdb_size,
 )
 from src.numbering import (
     number_antibody_chain,
@@ -36,13 +39,12 @@ def main():
     args = parser.parse_args()
 
     try:
-        pdb_id = normalize_pdb_id(args.pdb_id)
-    except ValueError as error:
-        parser.error(str(error))
-    antibody_chains = args.antibody_chains
-    antigen_chain = args.antigen_chain
-    if len(set(antibody_chains + [antigen_chain])) != 3:
-        parser.error("The two antibody chains and antigen chain must be distinct.")
+        pdb_id = validate_pdb_id(args.pdb_id)
+        antibody_chains = args.antibody_chains
+        antigen_chain = args.antigen_chain
+        validate_chain_ids(antibody_chains, antigen_chain)
+    except ValueError as exc:
+        parser.error(str(exc))
     if any(n < 20 for n in args.bsa_points):
         parser.error("Every --bsa-points value must be at least 20")
     if any(not math.isfinite(c) or c <= 0 for c in args.cutoffs):
@@ -52,17 +54,34 @@ def main():
     if len(set(args.bsa_points)) != len(args.bsa_points) or len(set(args.cutoffs)) != len(args.cutoffs):
         parser.error("Values in --bsa-points and --cutoffs must be unique")
 
-    pdb_path = Path(args.pdb) if args.pdb else Path(f"{pdb_id}.pdb")
-    if not pdb_path.exists():
+    if args.pdb:
+        pdb_path = Path(args.pdb)
+        if not pdb_path.is_file():
+            parser.error(f"Local PDB file does not exist or is not a regular file: {pdb_path}")
+    else:
+        pdb_path = Path(f"{pdb_id}.pdb")
+        if pdb_path.is_symlink():
+            parser.error(f"Refusing to use a symbolic link as the downloaded PDB target: {pdb_path}")
+        if pdb_path.exists() and not pdb_path.is_file():
+            parser.error(f"PDB target exists but is not a regular file: {pdb_path}")
+    if not args.pdb and not pdb_path.exists():
         url = f"https://files.rcsb.org/download/{pdb_id}.pdb"
         request = urllib.request.Request(url, headers={"User-Agent": "AntibodyInterfaceAnalyzer/0.4"})
-        with urllib.request.urlopen(request, timeout=30) as response:
-            pdb_bytes = response.read(MAX_PDB_BYTES + 1)
-        validate_pdb_size(pdb_bytes)
-        pdb_path.write_bytes(pdb_bytes)
-    else:
-        if pdb_path.stat().st_size > MAX_PDB_BYTES:
-            parser.error(f"PDB file exceeds the {MAX_PDB_BYTES // (1024 * 1024)} MB size limit.")
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                content_length = response.headers.get("Content-Length")
+                if content_length and int(content_length) > MAX_PDB_SIZE_BYTES:
+                    parser.error("The downloaded PDB exceeds the 25 MB size limit.")
+                pdb_bytes = response.read(MAX_PDB_SIZE_BYTES + 1)
+            validate_pdb_size(len(pdb_bytes))
+            pdb_path.write_bytes(pdb_bytes)
+        except ValueError as exc:
+            parser.error(str(exc))
+
+    try:
+        validate_pdb_size(pdb_path.stat().st_size)
+    except (OSError, ValueError) as exc:
+        parser.error(f"Invalid PDB input: {exc}")
 
     structure = PDBParser(QUIET=True).get_structure(pdb_id, str(pdb_path))
     models = list(structure.get_models())
@@ -71,8 +90,8 @@ def main():
     model = models[0]
     try:
         validate_model_complexity(model)
-    except ValueError as error:
-        parser.error(str(error))
+    except ValueError as exc:
+        parser.error(str(exc))
     if len(models) > 1:
         warnings.warn(
             f"{pdb_path} contains {len(models)} coordinate models. "

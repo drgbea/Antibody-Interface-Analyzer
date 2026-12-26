@@ -1,46 +1,73 @@
-import pytest
+import unittest
 
-from src.input_validation import MAX_PDB_ATOMS, MAX_PDB_BYTES, MAX_PDB_RESIDUES, normalize_pdb_id, validate_model_complexity, validate_pdb_size
+from src.input_validation import (
+    MAX_PDB_ATOMS,
+    MAX_PDB_RESIDUES,
+    MAX_PDB_SIZE_BYTES,
+    safe_filename_stem,
+    validate_chain_ids,
+    validate_pdb_id,
+    validate_model_complexity,
+    validate_pdb_size,
+)
 
 
 class FakeModel:
-    def __init__(self, atoms, residues):
-        self.atoms = atoms
-        self.residues = residues
+    def __init__(self, atom_count, residue_count):
+        self.atom_count = atom_count
+        self.residue_count = residue_count
 
     def get_atoms(self):
-        return iter(range(self.atoms))
+        return iter(range(self.atom_count))
 
     def get_residues(self):
-        return iter(range(self.residues))
+        return iter(range(self.residue_count))
 
 
-@pytest.mark.parametrize(("value", "expected"), [("1n8z", "1N8Z"), (" 3wd5 ", "3WD5"), ("A0B1", "A0B1")])
-def test_normalize_pdb_id_accepts_four_alphanumeric_characters(value, expected):
-    assert normalize_pdb_id(value) == expected
+class InputValidationTests(unittest.TestCase):
+    def test_valid_pdb_id_is_normalized(self):
+        self.assertEqual(validate_pdb_id("1n8z"), "1N8Z")
+
+    def test_invalid_pdb_ids_are_rejected(self):
+        for value in ("../x", "1N8", "1N8Z.pdb", "ABCD", "1N8Z/../../x", ""):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                validate_pdb_id(value)
+
+    def test_valid_chain_ids(self):
+        validate_chain_ids(["A", "B"], "C")
+
+    def test_duplicate_chain_ids_are_rejected(self):
+        with self.assertRaises(ValueError):
+            validate_chain_ids(["A", "A"], "C")
+
+    def test_invalid_chain_ids_are_rejected(self):
+        for chains, antigen in ((["AA", "B"], "C"), (["A", " "], "C"), (["A", "B"], "../")):
+            with self.subTest(chains=chains, antigen=antigen), self.assertRaises(ValueError):
+                validate_chain_ids(chains, antigen)
+
+    def test_pdb_size_boundaries(self):
+        validate_pdb_size(1)
+        validate_pdb_size(MAX_PDB_SIZE_BYTES)
+        with self.assertRaises(ValueError):
+            validate_pdb_size(0)
+        with self.assertRaises(ValueError):
+            validate_pdb_size(MAX_PDB_SIZE_BYTES + 1)
+
+    def test_uploaded_filename_is_sanitized(self):
+        self.assertEqual(safe_filename_stem("../../my structure.pdb"), "my_structure")
+        self.assertEqual(safe_filename_stem("../../../.pdb"), "uploaded_structure")
+
+    def test_model_complexity_accepts_exact_limits(self):
+        validate_model_complexity(FakeModel(MAX_PDB_ATOMS, MAX_PDB_RESIDUES))
+
+    def test_model_complexity_rejects_excessive_atom_count(self):
+        with self.assertRaisesRegex(ValueError, "atoms"):
+            validate_model_complexity(FakeModel(MAX_PDB_ATOMS + 1, 1))
+
+    def test_model_complexity_rejects_excessive_residue_count(self):
+        with self.assertRaisesRegex(ValueError, "residues"):
+            validate_model_complexity(FakeModel(1, MAX_PDB_RESIDUES + 1))
 
 
-@pytest.mark.parametrize("value", ["", "1NZ", "1N8ZZ", "../1N8", "1N_"])
-def test_normalize_pdb_id_rejects_invalid_values(value):
-    with pytest.raises(ValueError, match="exactly four"):
-        normalize_pdb_id(value)
-
-
-def test_validate_pdb_size_accepts_limit_and_rejects_larger_input():
-    validate_pdb_size(b"x" * MAX_PDB_BYTES)
-    with pytest.raises(ValueError, match="25 MB"):
-        validate_pdb_size(b"x" * (MAX_PDB_BYTES + 1))
-
-
-def test_validate_model_complexity_accepts_model_within_limits():
-    validate_model_complexity(FakeModel(MAX_PDB_ATOMS, MAX_PDB_RESIDUES))
-
-
-def test_validate_model_complexity_rejects_excessive_atom_count():
-    with pytest.raises(ValueError, match="atoms"):
-        validate_model_complexity(FakeModel(MAX_PDB_ATOMS + 1, 1))
-
-
-def test_validate_model_complexity_rejects_excessive_residue_count():
-    with pytest.raises(ValueError, match="residues"):
-        validate_model_complexity(FakeModel(1, MAX_PDB_RESIDUES + 1))
+if __name__ == "__main__":
+    unittest.main()

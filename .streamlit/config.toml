@@ -1,2 +1,3 @@
 [server]
+# Keep uploads bounded before the application reads them into memory.
 maxUploadSize = 25

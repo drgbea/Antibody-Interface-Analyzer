@@ -8,8 +8,6 @@ venv/
 *.pdb
 results/*
 !results/.gitkeep
-
-# Local credentials and private key material
 *.pem
 *.key
 *.p12

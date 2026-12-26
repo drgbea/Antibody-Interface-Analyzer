@@ -23,10 +23,6 @@ source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 pip install --require-hashes -r requirements.txt
 ```
 
-PDB inputs are limited to 25 MB. Parsed coordinate models exceeding 250,000 atoms or 25,000 residues are rejected. RCSB identifiers must contain exactly four alphanumeric characters. Uploaded PDB files are parsed from memory rather than copied to a temporary file on disk.
-
-`requirements.in` contains the direct dependency constraints; `requirements.txt` is the generated, fully pinned lockfile with package hashes. Install it with `pip install --require-hashes -r requirements.txt`. Regenerate it with `pip-compile --generate-hashes --output-file=requirements.txt requirements.in`.
-
 ## Run the application
 
 ```bash
@@ -68,7 +64,7 @@ SASA is calculated with Biopython's Shrake–Rupley implementation, using a 1.4 
 
 ## Independent BSA validation
 
-An optional, separate validation compares the project's Biopython Shrake–Rupley BSA calculation with RDKit's FreeSASA Lee–Richards implementation using matched atomic radii. See [the validation report](validation/freesasa_bsa_validation.md), the [standalone script](scripts/validate_bsa_freesasa.py), and [optional dependencies](validation/requirements-freesasa.txt). The separate validation workflow runs when these validation files change. This validation is not part of the application's required environment or the main CI workflow.
+An optional, separate validation compares the project's Biopython Shrake–Rupley BSA calculation with RDKit's FreeSASA Lee–Richards implementation using matched atomic radii. See [the validation report](validation/freesasa_bsa_validation.md), the [standalone script](validation/validate_bsa_freesasa.py), and [optional dependencies](validation/requirements-freesasa.txt). The separate validation workflow runs when these validation files change. This validation is not part of the application's required environment or the main CI workflow.
 
 ## Case study: trastuzumab–HER2 (PDB 1N8Z)
 
@@ -253,3 +249,20 @@ Method source: Nguyen et al., *Nucleic Acids Research* (2019), AppA Methods, htt
 
 - Anti-TNF Alpha Antibody Humira with pH-dependent Binding Characteristics: a constant-pH Molecular Dynamics, Gaussian Accelerated Molecular Dynamics, and In Vitro Study. *Biomolecules* (2021), Table 3. https://doi.org/10.3390/biom11020334
 - AppA: a web server for analysis, comparison, and visualization of contact residues and interfacial waters of antibody–antigen structures and models. *Nucleic Acids Research* (2019). https://doi.org/10.1093/nar/gkz358
+
+
+## Input validation and upload limits
+
+The Streamlit app accepts PDB uploads up to **25 MB** (also enforced by `.streamlit/config.toml`). PDB files downloaded from RCSB are subject to the same size limit and are read with a bounded read. RCSB identifiers must be four characters, beginning with a digit and followed by three alphanumeric characters. The case-study CLI applies the same PDB ID and chain-ID validation and rejects empty or oversized local PDB files. Uploaded filenames are sanitized before being used in generated download names. These checks reduce accidental misuse and resource-exhaustion risk; they do not replace validation of the scientific content or structure quality of a PDB file.
+
+
+## Reproducible dependency locks
+
+- `requirements.in` lists the direct application dependency constraints.
+- `requirements.txt` is generated with exact versions and SHA-256 hashes; install it with `python -m pip install --require-hashes -r requirements.txt`.
+- `requirements-dev.in` adds the test and audit tools; `requirements-dev.txt` is its generated hash-locked file.
+- The lock refresh workflow uses a pinned `pip-tools` version and `--allow-unsafe` so packages such as `setuptools` are included in the generated lock.
+
+## PDB input limits
+
+The app and CLI retain strict RCSB PDB ID validation, single-character distinct chain validation, empty-file rejection, a 25 MB input limit, and safe output filename generation. Parsed coordinate models are additionally limited to 250,000 atoms and 25,000 residues. These checks affect only input acceptance; contact, CDR, interaction, and BSA calculations and their cutoffs are unchanged.

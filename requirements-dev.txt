@@ -9,7 +9,7 @@
 abnumber==0.4.4 \
     --hash=sha256:4c5fd9d33087dea23088bd2de08937aa66a561f2fd34cd420ce48e16512a0131 \
     --hash=sha256:eed2c47e24fb5c77d7f80e77241a344372d1030c8ae9dfdb393f72b880ea84f3
-    # via -r requirements.in
+    # via -r requirements-common.in
 altair==6.4.0 \
     --hash=sha256:4a20a683b40e6c4ff4b23642552773bf453cb8229e21468853d906749e5e19f2 \
     --hash=sha256:629a90e78fcac23dcbefb154ce9c98343b1906be59d7542e77b2c84b5dfceb36
@@ -18,7 +18,7 @@ anarcii==2.0.8 \
     --hash=sha256:38bdcbca15dfbb79ff8b7006390756ceb43803cbf9d2392f93fe464970bcad92 \
     --hash=sha256:6ac81caef04a9cad1af1ea320b35bdced620fe2bfdd0b8b17b98131495b584ca
     # via
-    #   -r requirements.in
+    #   -r requirements-common.in
     #   abnumber
 anyio==4.16.0 \
     --hash=sha256:59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb \
@@ -82,7 +82,7 @@ biopython==1.89 \
     --hash=sha256:f1783d4292b12d2b122342e18c0eee21b1713de27a7551aeedd64c1e0a81b7c9 \
     --hash=sha256:f2daf98b8f333258211de93c5708bdb94d607cb9ecebd70ee68aec81553fb53c
     # via
-    #   -r requirements.in
+    #   -r requirements-common.in
     #   abnumber
 boolean-py==5.0 \
     --hash=sha256:60cbc4bad079753721d32649545505362c754e121570ada4658b852a3a318d95 \
@@ -723,7 +723,7 @@ numpy==2.4.6 \
     --hash=sha256:f407cb6b8e9d6d8c626bc73c945db1706035af8fd632295547bf1c9e46d092d6 \
     --hash=sha256:f74a575920ab21fe304421a3fc28793d82e299cae9eccb37084e9fc7f3617c20
     # via
-    #   -r requirements.in
+    #   -r requirements-common.in
     #   anarcii
     #   biopython
     #   pandas
@@ -802,7 +802,7 @@ pandas==3.1.2 \
     --hash=sha256:fd9db4e343bdea7949c1daa8c532839ebf3ab00176b435b51cd8528af1e3d045 \
     --hash=sha256:fdfc776463ab8c597cc918e4a194489a9b1572228c7d6ef0c7e3f2d7c63e966d
     # via
-    #   -r requirements.in
+    #   -r requirements-common.in
     #   abnumber
     #   streamlit
 pillow==13.0.0 \
@@ -1187,7 +1187,7 @@ starlette==1.11.2 \
 streamlit==1.69.0 \
     --hash=sha256:141cc23eab15e9f06b117e3cc77b9686b28675eee2a9e5d995c24c2fe8355296 \
     --hash=sha256:c2eb1bbbbe9a4a8a7b07e8aee4603d2893d5a9ff65778c036e8e120f8d13e245
-    # via -r requirements.in
+    # via -r requirements-common.in
 sympy==1.14.0 \
     --hash=sha256:d3d3fe8df1e5a0b42f0e7bdf50541697dbe7d23746e894990c030e2b05e72517 \
     --hash=sha256:e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5

@@ -1,12 +1,27 @@
 import unittest
 
 from src.input_validation import (
+    MAX_PDB_ATOMS,
+    MAX_PDB_RESIDUES,
     MAX_PDB_SIZE_BYTES,
     safe_filename_stem,
     validate_chain_ids,
     validate_pdb_id,
+    validate_model_complexity,
     validate_pdb_size,
 )
+
+
+class FakeModel:
+    def __init__(self, atom_count, residue_count):
+        self.atom_count = atom_count
+        self.residue_count = residue_count
+
+    def get_atoms(self):
+        return iter(range(self.atom_count))
+
+    def get_residues(self):
+        return iter(range(self.residue_count))
 
 
 class InputValidationTests(unittest.TestCase):
@@ -41,6 +56,17 @@ class InputValidationTests(unittest.TestCase):
     def test_uploaded_filename_is_sanitized(self):
         self.assertEqual(safe_filename_stem("../../my structure.pdb"), "my_structure")
         self.assertEqual(safe_filename_stem("../../../.pdb"), "uploaded_structure")
+
+    def test_model_complexity_accepts_exact_limits(self):
+        validate_model_complexity(FakeModel(MAX_PDB_ATOMS, MAX_PDB_RESIDUES))
+
+    def test_model_complexity_rejects_excessive_atom_count(self):
+        with self.assertRaisesRegex(ValueError, "atoms"):
+            validate_model_complexity(FakeModel(MAX_PDB_ATOMS + 1, 1))
+
+    def test_model_complexity_rejects_excessive_residue_count(self):
+        with self.assertRaisesRegex(ValueError, "residues"):
+            validate_model_complexity(FakeModel(1, MAX_PDB_RESIDUES + 1))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,5 @@
 """Streamlit interface for Antibody Interface Analyzer."""
-from pathlib import Path
-import tempfile
+from io import StringIO
 import urllib.request
 
 import pandas as pd
@@ -16,7 +15,10 @@ from src.interactions import (
 )
 from src.numbering import annotate_contacts_with_cdr, number_antibody_chain, summarize_cdr_contribution
 from src.structure import chain_ids
-from src.input_validation import MAX_PDB_SIZE_BYTES, safe_filename_stem, validate_pdb_id, validate_pdb_size
+from src.input_validation import (
+    MAX_PDB_SIZE_BYTES, safe_filename_stem, validate_model_complexity,
+    validate_pdb_id, validate_pdb_size,
+)
 
 st.set_page_config(page_title="Antibody Interface Analyzer", layout="wide")
 st.title("Antibody Interface Analyzer")
@@ -62,17 +64,16 @@ else:
     st.info("Enter a valid RCSB PDB ID or upload a PDB file.")
     st.stop()
 
-temp_path = None
 try:
-    with tempfile.NamedTemporaryFile(suffix=".pdb", delete=False) as handle:
-        handle.write(pdb_bytes)
-        temp_path = Path(handle.name)
-    structure = PDBParser(QUIET=True).get_structure("complex", str(temp_path))
+    validate_pdb_size(len(pdb_bytes))
+    pdb_text = pdb_bytes.decode("utf-8", errors="replace")
+    structure = PDBParser(QUIET=True).get_structure("complex", StringIO(pdb_text))
     models = list(structure.get_models())
     if not models:
         st.error("No coordinate model was found in this PDB file.")
         st.stop()
     model = models[0]
+    validate_model_complexity(model)
     if len(models) > 1:
         st.warning(
             f"This PDB contains {len(models)} coordinate models. "
@@ -83,12 +84,8 @@ try:
         st.error("No coordinate chains were found in this structure.")
         st.stop()
 except Exception as exc:
-    st.error(f"Could not parse the PDB structure: {exc}")
+    st.error(f"Could not parse or validate the PDB structure: {exc}")
     st.stop()
-finally:
-    if temp_path is not None:
-        temp_path.unlink(missing_ok=True)
-
 st.write(f"**Structure:** {source_name}")
 st.write(f"**Available chains:** {', '.join(ids)}")
 # Use the known author-chain assignments for the two documented case studies.

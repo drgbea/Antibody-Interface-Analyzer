@@ -20,7 +20,7 @@ git clone https://github.com/drgbea/Antibody-Interface-Analyzer.git
 cd Antibody-Interface-Analyzer
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
-pip install -r requirements.txt
+pip install --require-hashes -r requirements.txt
 ```
 
 ## Run the application
@@ -254,3 +254,16 @@ Method source: Nguyen et al., *Nucleic Acids Research* (2019), AppA Methods, htt
 ## Input validation and upload limits
 
 The Streamlit app accepts PDB uploads up to **25 MB** (also enforced by `.streamlit/config.toml`). PDB files downloaded from RCSB are subject to the same size limit and are read with a bounded read. RCSB identifiers must be four characters, beginning with a digit and followed by three alphanumeric characters. The case-study CLI applies the same PDB ID and chain-ID validation and rejects empty or oversized local PDB files. Uploaded filenames are sanitized before being used in generated download names. These checks reduce accidental misuse and resource-exhaustion risk; they do not replace validation of the scientific content or structure quality of a PDB file.
+
+
+## Reproducible dependency locks
+
+- `requirements-common.in` contains the shared direct application constraints.
+- Linux: `requirements.in` resolves CPU-only PyTorch; `requirements.txt` is generated with exact versions and SHA-256 hashes. Install with `python -m pip install --require-hashes -r requirements.txt`.
+- macOS: `requirements-macos.in` resolves the native PyPI PyTorch wheel; install the generated `requirements-macos.txt` with `python -m pip install --require-hashes -r requirements-macos.txt`.
+- `requirements-dev.txt` and `requirements-dev-macos.txt` are separate hash-locked development environments for Linux and macOS, respectively; they include the test and audit tools.
+- Both lock workflows pin `pip-tools` and use `--allow-unsafe` so packages such as `setuptools` are included in the generated locks.
+
+## PDB input limits
+
+The app and CLI retain strict RCSB PDB ID validation, single-character distinct chain validation, empty-file rejection, a 25 MB input limit, and safe output filename generation. Parsed coordinate models are additionally limited to 250,000 atoms and 25,000 residues. These checks affect only input acceptance; contact, CDR, interaction, and BSA calculations and their cutoffs are unchanged.

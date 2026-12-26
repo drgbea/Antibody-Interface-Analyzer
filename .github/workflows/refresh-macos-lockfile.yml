@@ -1,0 +1,68 @@
+name: Generate reproducible macOS Python lockfiles
+
+on:
+  push:
+    branches:
+      - main
+      - security/harden-inputs-dependencies-ci
+    paths:
+      - requirements-common.in
+      - requirements-macos.in
+      - requirements-dev-macos.in
+      - .github/workflows/refresh-macos-lockfile.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: dependency-lockfiles-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  macos-lock-and-validate:
+    runs-on: macos-latest
+    steps:
+      - name: Check out latest branch head
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Set up Python
+        uses: actions/setup-python@f8cf4291c8b8e273ddd26e569454615c7315d932 # v7
+        with:
+          python-version: "3.11"
+      - name: Install pinned lock generator
+        run: |
+          python -m pip install "pip==25.3"
+          python -m pip install "pip-tools==7.5.3"
+      - name: Generate macOS application and development locks
+        run: |
+          pip-compile --resolver=backtracking --generate-hashes --allow-unsafe --strip-extras --output-file=requirements-macos.txt requirements-macos.in
+          pip-compile --resolver=backtracking --generate-hashes --allow-unsafe --strip-extras --output-file=requirements-dev-macos.txt requirements-dev-macos.in
+      - name: Verify installation in a clean macOS environment
+        run: |
+          python -m venv .venv-macos-lock
+          .venv-macos-lock/bin/python -m pip install --require-hashes -r requirements-macos.txt
+          .venv-macos-lock/bin/python -m pip install --require-hashes -r requirements-dev-macos.txt
+      - name: Compile and test
+        run: |
+          .venv-macos-lock/bin/python -m compileall -q app.py scripts src
+          .venv-macos-lock/bin/pytest -q
+      - name: Audit macOS application and development locks
+        run: |
+          .venv-macos-lock/bin/pip-audit -r requirements-macos.txt --ignore-vuln CVE-2026-137940
+          .venv-macos-lock/bin/pip-audit -r requirements-dev-macos.txt --ignore-vuln CVE-2026-137940
+      - name: Commit refreshed macOS lockfiles
+        run: |
+          if ! git diff --quiet -- requirements-macos.txt requirements-dev-macos.txt; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add requirements-macos.txt requirements-dev-macos.txt
+            git commit -m "Refresh hash-locked macOS dependencies"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Run the main CI on the updated branch head
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run ci.yml --ref "${GITHUB_REF_NAME}"

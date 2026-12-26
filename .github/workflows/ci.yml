@@ -20,33 +20,85 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          fetch-depth: 0
       - name: Set up Python
         uses: actions/setup-python@f8cf4291c8b8e273ddd26e569454615c7315d932 # v7
         with:
           python-version: "3.11"
-          cache: pip
-      - name: Install dependencies
+      - name: Generate development lock if this is the first lock refresh
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pytest
+          if [ ! -s requirements-dev.txt ]; then
+            python -m pip install "pip==25.3"
+            python -m pip install "pip-tools==7.5.3"
+            pip-compile --resolver=backtracking --generate-hashes --allow-unsafe --strip-extras --output-file=requirements-dev.txt requirements-dev.in
+          fi
+      - name: Create clean environment and install hash-locked dependencies
+        run: |
+          python -m venv .venv-ci
+          # requirements-dev.txt contains the full app + CI dependency set and uses CPU-only PyTorch for Linux CI.
+          # The separate application requirements.txt is verified in a clean environment by the lock-refresh workflow.
+          .venv-ci/bin/python -m pip install --require-hashes -r requirements-dev.txt
+      - name: Audit application and development dependencies
+        run: |
+          .venv-ci/bin/pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+          .venv-ci/bin/pip-audit -r requirements-dev.txt --ignore-vuln CVE-2026-137940
       - name: Compile Python application and scripts
-        run: python -m compileall -q app.py scripts src
+        run: .venv-ci/bin/python -m compileall -q app.py scripts src
       - name: Run unit tests
-        run: pytest -q
+        run: .venv-ci/bin/pytest -q
+      - name: Guard scientific analysis modules
+        run: |
+          git fetch origin main
+          git diff --quiet origin/main...HEAD -- src/contacts.py src/bsa.py src/interactions.py src/numbering.py
+      - name: Download and verify reference PDB files
+        run: |
+          mkdir -p inputs results/automated
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 --max-time 180 https://files.rcsb.org/download/1N8Z.pdb -o inputs/1N8Z.pdb
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 --max-time 180 https://files.rcsb.org/download/3WD5.pdb -o inputs/3WD5.pdb
+          echo "ed934d36503335c6764b08880f9e50933d99eb13b9bf145339cfcaee150eb21e  inputs/1N8Z.pdb" | sha256sum --check --strict
+          echo "fae6eee1b06b8cba0a466280dbc32563efaa54ec639afd921cb610d17debd216  inputs/3WD5.pdb" | sha256sum --check --strict
       - name: Analyze trastuzumab-HER2 (1N8Z)
         run: |
-          PYTHONPATH=. python scripts/analyze_case_study.py --pdb-id 1N8Z --antibody-chains A B --antigen-chain C --out results/automated/1N8Z
-          PYTHONPATH=. python scripts/generate_pymol_script.py --pdb 1N8Z.pdb --mapping results/automated/1N8Z/1N8Z_imgt_mapping.csv --contacts results/automated/1N8Z/1N8Z_contacts_with_cdr.csv --output results/automated/1N8Z/1N8Z_interface.pml --output-prefix results/automated/1N8Z/1N8Z --antigen-chain C
+          PYTHONPATH=. .venv-ci/bin/python scripts/analyze_case_study.py --pdb-id 1N8Z --pdb inputs/1N8Z.pdb --antibody-chains A B --antigen-chain C --out results/automated/1N8Z
+          PYTHONPATH=. .venv-ci/bin/python scripts/generate_pymol_script.py --pdb inputs/1N8Z.pdb --mapping results/automated/1N8Z/1N8Z_imgt_mapping.csv --contacts results/automated/1N8Z/1N8Z_contacts_with_cdr.csv --output results/automated/1N8Z/1N8Z_interface.pml --output-prefix results/automated/1N8Z/1N8Z --antigen-chain C
       - name: Analyze adalimumab-TNFalpha (3WD5)
         run: |
-          # The legacy PDB file uses author chain IDs: L (light), H (heavy), A (TNF-alpha).
-          PYTHONPATH=. python scripts/analyze_case_study.py --pdb-id 3WD5 --antibody-chains L H --antigen-chain A --out results/automated/3WD5
-          PYTHONPATH=. python scripts/generate_pymol_script.py --pdb 3WD5.pdb --mapping results/automated/3WD5/3WD5_imgt_mapping.csv --contacts results/automated/3WD5/3WD5_contacts_with_cdr.csv --output results/automated/3WD5/3WD5_interface.pml --output-prefix results/automated/3WD5/3WD5 --antigen-chain A
+          PYTHONPATH=. .venv-ci/bin/python scripts/analyze_case_study.py --pdb-id 3WD5 --pdb inputs/3WD5.pdb --antibody-chains L H --antigen-chain A --out results/automated/3WD5
+          PYTHONPATH=. .venv-ci/bin/python scripts/generate_pymol_script.py --pdb inputs/3WD5.pdb --mapping results/automated/3WD5/3WD5_imgt_mapping.csv --contacts results/automated/3WD5/3WD5_contacts_with_cdr.csv --output results/automated/3WD5/3WD5_interface.pml --output-prefix results/automated/3WD5/3WD5 --antigen-chain A
       - name: Compare antibody interface case studies
-        run: PYTHONPATH=. python scripts/compare_case_studies.py --results results/automated
+        run: PYTHONPATH=. .venv-ci/bin/python scripts/compare_case_studies.py --results results/automated
       - name: Upload case-study results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: antibody-interface-case-studies
           path: results/automated/
+
+  macos-application-install:
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - name: Set up Python
+        uses: actions/setup-python@f8cf4291c8b8e273ddd26e569454615c7315d932 # v7
+        with:
+          python-version: "3.11"
+      - name: Generate macOS development lock if this is the first refresh
+        run: |
+          if [ ! -s requirements-dev-macos.txt ]; then
+            python -m pip install "pip==25.3"
+            python -m pip install "pip-tools==7.5.3"
+            pip-compile --resolver=backtracking --generate-hashes --allow-unsafe --strip-extras --output-file=requirements-dev-macos.txt requirements-dev-macos.in
+          fi
+      - name: Install and verify hash-locked macOS dependencies
+        run: |
+          python -m venv .venv-macos
+          .venv-macos/bin/python -m pip install --require-hashes -r requirements-dev-macos.txt
+      - name: Audit macOS application and development locks
+        run: |
+          .venv-macos/bin/pip-audit -r requirements-macos.txt --ignore-vuln CVE-2026-137940
+          .venv-macos/bin/pip-audit -r requirements-dev-macos.txt --ignore-vuln CVE-2026-137940
+      - name: Run macOS unit tests
+        run: .venv-macos/bin/pytest -q
+      - name: Compile application and scripts
+        run: .venv-macos/bin/python -m compileall -q app.py scripts src

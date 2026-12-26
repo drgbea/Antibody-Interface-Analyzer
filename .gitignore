@@ -8,3 +8,9 @@ venv/
 *.pdb
 results/*
 !results/.gitkeep
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer

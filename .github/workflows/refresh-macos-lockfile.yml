@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   macos-lock-and-validate:
-    runs-on: macos-15-intel
+    runs-on: macos-latest  # PyTorch 2.16 macOS wheels require Apple Silicon
     steps:
       - name: Check out latest branch head
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6

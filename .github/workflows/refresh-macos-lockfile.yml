@@ -18,7 +18,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: dependency-lockfiles-${{ github.ref }}
+  group: macos-dependency-lockfiles-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

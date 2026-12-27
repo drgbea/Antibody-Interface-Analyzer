@@ -9,6 +9,7 @@ on:
       - requirements-common.in
       - requirements-macos.in
       - requirements-dev-macos.in
+      - .github/workflows/ci.yml
       - .github/workflows/refresh-macos-lockfile.yml
   workflow_dispatch:
 

@@ -15,7 +15,7 @@ A Python/Streamlit tool for descriptive structural analysis of antibody–antige
 
 ## Installation
 
-The reproducible setup uses the committed `uv.lock` file (Python 3.11–3.13). On Linux, the lock selects the CPU-only PyTorch wheel, avoiding CUDA runtime packages because this application does not require GPU inference:
+The reproducible setup uses the committed `uv.lock` file, which declares Python 3.11–3.13 compatibility. The current CI workflow tests Python 3.11 only; Python 3.12 and 3.13 are not yet covered by automated CI. On Linux, the lock selects the CPU-only PyTorch wheel, avoiding CUDA runtime packages because this application does not require GPU inference:
 
 ```bash
 git clone https://github.com/drgbea/Antibody-Interface-Analyzer.git
@@ -275,4 +275,4 @@ Method source: Nguyen et al., *Nucleic Acids Research* (2019), AppA Methods, htt
 
 ## Input validation and upload limits
 
-The Streamlit app accepts PDB uploads up to **25 MB** (also enforced by `.streamlit/config.toml`). PDB files downloaded from RCSB are subject to the same size limit and are read with a bounded read. RCSB identifiers must be four characters, beginning with a digit and followed by three alphanumeric characters. The case-study CLI applies the same PDB ID and chain-ID validation and rejects empty or oversized local PDB files. Uploaded filenames are sanitized before being used in generated download names. These checks reduce accidental misuse and resource-exhaustion risk; they do not replace validation of the scientific content or structure quality of a PDB file.
+The Streamlit app accepts PDB uploads up to **25 MB** (also enforced by `.streamlit/config.toml`). PDB files downloaded from RCSB are subject to the same size limit and are read with a bounded read. RCSB identifiers must be four characters, beginning with a digit and followed by three alphanumeric characters. The case-study CLI applies the same PDB ID and chain-ID validation and rejects empty or oversized local PDB files. Uploaded filenames are sanitized before being used in generated download names. After parsing, the atom and residue limits (250,000 atoms and 25,000 residues) are checked on the first coordinate model, which is the only model analyzed. They are per-model limits, not aggregate limits across all models in a multi-model file; the 25 MB input cap still applies to the complete file. These checks reduce accidental misuse and resource-exhaustion risk; they do not replace validation of the scientific content or structure quality of a PDB file.

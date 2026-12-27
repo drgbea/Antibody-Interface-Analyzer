@@ -83,16 +83,18 @@ jobs:
         uses: actions/setup-python@f8cf4291c8b8e273ddd26e569454615c7315d932 # v7
         with:
           python-version: "3.11"
-      - name: Generate macOS development lock if this is the first refresh
+      - name: Generate macOS application and development locks if either is missing
         run: |
-          if [ ! -s requirements-dev-macos.txt ]; then
+          if [ ! -s requirements-macos.txt ] || [ ! -s requirements-dev-macos.txt ]; then
             python -m pip install "pip==25.3"
             python -m pip install "pip-tools==7.5.3"
+            pip-compile --resolver=backtracking --generate-hashes --allow-unsafe --strip-extras --output-file=requirements-macos.txt requirements-macos.in
             pip-compile --resolver=backtracking --generate-hashes --allow-unsafe --strip-extras --output-file=requirements-dev-macos.txt requirements-dev-macos.in
           fi
       - name: Install and verify hash-locked macOS dependencies
         run: |
           python -m venv .venv-macos
+          .venv-macos/bin/python -m pip install --require-hashes -r requirements-macos.txt
           .venv-macos/bin/python -m pip install --require-hashes -r requirements-dev-macos.txt
       - name: Audit macOS application and development locks
         run: |

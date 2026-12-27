@@ -32,6 +32,4 @@ dev = [
   "pip-audit>=2.7,<3",
 ]
 
-# uv.lock is generated and committed by .github/workflows/lockfile.yml.
-
-# Lock resolution refreshed after recording the temporary Pillow advisory exception.
+# uv.lock is authoritative. Update it with `uv lock` and commit the resulting file.

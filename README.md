@@ -25,9 +25,16 @@ uv sync --locked
 ```
 
 `uv sync --locked` installs the exact resolved versions from `uv.lock`, including
-the development tools used by CI. The legacy `requirements.txt` remains available
-for users who prefer pip, but it contains version ranges and is not the reproducible
-environment specification.
+the development tools used by CI. `uv.lock` is the authoritative dependency lock.
+For Linux users who prefer pip, `requirements.txt` is also pinned to exact versions
+and SHA-256 hashes; install it with:
+
+```bash
+python -m pip install --require-hashes -r requirements.txt
+```
+
+The pip file is a compatibility installation route; dependency updates are managed
+through `pyproject.toml` and `uv.lock`.
 
 ## Run the application
 

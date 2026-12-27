@@ -56,12 +56,14 @@ jobs:
           .venv-macos-lock/bin/pip-audit -r requirements-dev-macos.txt --ignore-vuln CVE-2026-137940
       - name: Commit refreshed macOS lockfiles
         run: |
-          if ! git diff --quiet -- requirements-macos.txt requirements-dev-macos.txt; then
+          git add requirements-macos.txt requirements-dev-macos.txt
+          if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add requirements-macos.txt requirements-dev-macos.txt
             git commit -m "Refresh hash-locked macOS dependencies"
             git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "macOS lockfiles are already up to date."
           fi
       - name: Run the main CI on the updated branch head
         env:

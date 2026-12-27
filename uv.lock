@@ -87,10 +87,10 @@ dev = [
 requires-dist = [
     { name = "abnumber", specifier = "==0.4.4" },
     { name = "anarcii", specifier = "==2.0.8" },
-    { name = "biopython", specifier = ">=1.83,<2" },
+    { name = "biopython", specifier = ">=1.88,<2" },
     { name = "numpy", specifier = ">=1.26,<3" },
     { name = "pandas", specifier = ">=2.0,<4" },
-    { name = "streamlit", specifier = ">=1.36,<2" },
+    { name = "streamlit", specifier = ">=1.53.1,<2" },
     { name = "torch", marker = "sys_platform != 'linux'", specifier = ">=2.0" },
     { name = "torch", marker = "sys_platform == 'linux'", specifier = ">=2.0", index = "https://download.pytorch.org/whl/cpu" },
 ]

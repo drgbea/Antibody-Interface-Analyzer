@@ -1,0 +1,6 @@
+biopython>=1.88,<2
+numpy>=1.26,<3
+pandas>=2.0,<4
+streamlit>=1.53.1,<2
+abnumber==0.4.4
+anarcii>=2.0.8,<3

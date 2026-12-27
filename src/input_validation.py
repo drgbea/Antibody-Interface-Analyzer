@@ -5,6 +5,8 @@ import re
 from pathlib import Path
 
 MAX_PDB_SIZE_BYTES = 25 * 1024 * 1024
+MAX_PDB_ATOMS = 250_000
+MAX_PDB_RESIDUES = 25_000
 _PDB_ID_RE = re.compile(r"^[0-9][A-Za-z0-9]{3}$")
 _CHAIN_ID_RE = re.compile(r"^[A-Za-z0-9]$")
 _SAFE_STEM_RE = re.compile(r"[^A-Za-z0-9_-]+")
@@ -44,3 +46,17 @@ def safe_filename_stem(filename: str) -> str:
         stem = ""
     safe = _SAFE_STEM_RE.sub("_", stem).strip("._-")
     return safe[:80] or "uploaded_structure"
+
+
+def validate_model_complexity(model) -> None:
+    """Reject parsed coordinate models exceeding atom or residue limits."""
+    atom_count = sum(1 for _ in model.get_atoms())
+    residue_count = sum(1 for _ in model.get_residues())
+    if atom_count > MAX_PDB_ATOMS:
+        raise ValueError(
+            f"PDB model contains {atom_count:,} atoms; limit is {MAX_PDB_ATOMS:,}."
+        )
+    if residue_count > MAX_PDB_RESIDUES:
+        raise ValueError(
+            f"PDB model contains {residue_count:,} residues; limit is {MAX_PDB_RESIDUES:,}."
+        )

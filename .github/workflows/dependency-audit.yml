@@ -9,10 +9,6 @@ on:
       - ".github/workflows/dependency-audit.yml"
   pull_request:
     branches: [main]
-    paths:
-      - "pyproject.toml"
-      - "uv.lock"
-      - ".github/workflows/dependency-audit.yml"
   schedule:
     - cron: "23 6 * * 1"
   workflow_dispatch:

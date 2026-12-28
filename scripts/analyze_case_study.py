@@ -15,7 +15,10 @@ from src.interactions import (
     analyze_chemical_interactions, summarize_chemical_interactions,
     annotate_interactions_with_cdr, summarize_chemical_interactions_by_region,
 )
-from src.input_validation import MAX_PDB_SIZE_BYTES, validate_chain_ids, validate_pdb_id, validate_pdb_size
+from src.input_validation import (
+    MAX_PDB_SIZE_BYTES, validate_chain_ids, validate_model_complexity,
+    validate_pdb_id, validate_pdb_size,
+)
 from src.numbering import (
     number_antibody_chain,
     annotate_contacts_with_cdr,
@@ -85,6 +88,10 @@ def main():
     if not models:
         parser.error(f"The PDB file does not contain a coordinate model: {pdb_path}")
     model = models[0]
+    try:
+        validate_model_complexity(model)
+    except ValueError as exc:
+        parser.error(str(exc))
     if len(models) > 1:
         warnings.warn(
             f"{pdb_path} contains {len(models)} coordinate models. "

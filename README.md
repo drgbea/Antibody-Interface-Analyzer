@@ -51,7 +51,8 @@ uv run --locked pytest -q
 ## Dependency security
 
 - `uv.lock` records exact direct and transitive dependency versions and artifact hashes.
-- GitHub Actions runs `pip-audit` on pull requests, relevant pushes, and weekly; see the [scan report](security/dependency_audit.md).
+- GitHub Actions runs `pip-audit` on every pull request, relevant pushes, and weekly; see the [scan report](security/dependency_audit.md).
+- Gitleaks scans the full reachable Git history on pushes, pull requests, and weekly.
 - Dependabot checks Python dependencies and GitHub Actions weekly.
 - The ANARCII runtime network review and its offline regression test are documented in
   [security/anarcii_network_review.md](security/anarcii_network_review.md).
@@ -86,7 +87,7 @@ SASA is calculated with Biopython's Shrake–Rupley implementation, using a 1.4 
 
 ## Independent BSA validation
 
-An optional, separate validation compares the project's Biopython Shrake–Rupley BSA calculation with RDKit's FreeSASA Lee–Richards implementation using matched atomic radii. See [the validation report](validation/freesasa_bsa_validation.md), the [standalone script](validation/validate_bsa_freesasa.py), and [optional dependencies](validation/requirements-freesasa.txt). The separate validation workflow runs when these validation files change. This validation is not part of the application's required environment or the main CI workflow.
+An optional, separate validation compares the project's Biopython Shrake–Rupley BSA calculation with RDKit's FreeSASA Lee–Richards implementation using matched atomic radii. See [the validation report](validation/freesasa_bsa_validation.md), the [standalone script](validation/validate_bsa_freesasa.py), and [optional dependencies](validation/requirements-freesasa.txt). The separate FreeSASA validation workflow runs on every pull request and can also be started manually; pushes trigger it when the validation files or workflow change. It remains separate from the application's required environment and main CI workflow.
 
 ## Case study: trastuzumab–HER2 (PDB 1N8Z)
 
